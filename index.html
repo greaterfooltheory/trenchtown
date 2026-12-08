@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Trenchtown</title>
+<meta name="description" content="A shared mining town for the trenches. Dig, bank your gold, dodge the rugs. Top 10 holders each day get airdropped.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+:root{--ink:#0b0c14;--ink2:#12141f;--panel:#1a1d2b;--panel2:#222638;--line:#353b55;--gold:#f2c14e;--gold2:#ffd75e;--cream:#fff4dd;--mute:#c2c7da;--dim:#8a90a8;--green:#14f195;--purple:#9945ff;--red:#ff5a6e;--cyan:#9ff0ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--cream);font:16px/1.35 "Pixelify Sans",ui-monospace,monospace;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas#game{position:fixed;inset:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:crosshair}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hidden{display:none!important}
+.px{background:var(--panel);border:3px solid var(--line);box-shadow:0 0 0 3px var(--ink),inset 0 -3px 0 rgba(0,0,0,.25)}
+
+#creator{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;overflow:auto;
+  background:radial-gradient(ellipse at 50% 0%,rgba(153,69,255,.28),transparent 55%),radial-gradient(ellipse at 50% 100%,rgba(242,193,78,.16),transparent 60%),rgba(9,10,18,.9)}
+.card{width:min(820px,100%);padding:24px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px}
+.title{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.title h1{margin:0;font-size:clamp(40px,7vw,64px);line-height:.9;color:var(--gold);letter-spacing:1px;text-shadow:4px 4px 0 #6a3d10,0 0 24px rgba(242,193,78,.25)}
+.title span{color:var(--green);font-size:15px;border:2px solid var(--green);padding:2px 8px}
+.lore{grid-column:1/-1;margin:-10px 0 0;color:var(--mute);font-size:17px;max-width:62ch}
+.lore b{color:var(--cream);font-weight:600}
+.prevbox{background:linear-gradient(180deg,#7cc4ff 0%,#cfe8ff 58%,#3d2716 58%,#1f2029);border:3px solid var(--line);display:grid;place-items:center;align-content:center;gap:10px;padding:14px 8px}
+#preview{width:156px;height:216px;image-rendering:pixelated}
+.prevname{font-size:18px;color:var(--gold2);text-shadow:2px 2px 0 #000;min-height:1.3em}
+#tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{flex:1;background:var(--ink2);border:3px solid var(--line);padding:8px 6px;font-size:16px;color:var(--mute)}
+.tab.sel{background:var(--panel2);border-color:var(--gold);color:var(--gold2)}
+#pickers{min-height:236px}
+.pick{margin-bottom:14px}
+.pick>span{display:block;color:var(--mute);font-size:15px;margin-bottom:6px}
+.pick>div{display:flex;flex-wrap:wrap;gap:7px}
+.sw{width:32px;height:32px;border:3px solid var(--ink);box-shadow:0 0 0 2px var(--line);padding:0}
+.sw.sel{box-shadow:0 0 0 3px var(--gold2),0 0 12px rgba(242,193,78,.5)}
+.stepper{display:flex;align-items:center;gap:0!important;max-width:290px}
+.stepper button{width:42px;height:40px;background:var(--ink2);border:3px solid var(--line);font-size:16px;color:var(--gold)}
+.stepper b{flex:1;text-align:center;font-weight:600;font-size:18px;background:var(--ink);border-top:3px solid var(--line);border-bottom:3px solid var(--line);height:40px;line-height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px}
+.stepper em{font-style:normal;font-size:12px;color:var(--purple);background:rgba(153,69,255,.15);padding:1px 5px;vertical-align:2px}
+.stepper em.ok{color:var(--green);background:rgba(20,241,149,.12)}
+.stepper em.fast{color:var(--gold2);background:rgba(242,193,78,.12)}
+.stepper{max-width:340px}
+.pick small.speed{display:block;color:var(--gold2);font-size:13px;margin-top:5px}
+.namerow{display:flex;gap:8px}
+.namerow input{flex:1;min-width:0;font:inherit;font-size:19px;background:var(--ink);color:var(--cream);border:3px solid var(--line);padding:9px 12px;-webkit-user-select:text;user-select:text}
+.namerow input::placeholder{color:var(--dim)}
+.namerow input:focus-visible{outline:none;border-color:var(--gold)}
+.actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.big{background:var(--gold);color:#2b1d12;border:3px solid var(--ink);box-shadow:0 0 0 3px #a8781e,inset 0 -4px 0 #c9952e,5px 5px 0 3px rgba(0,0,0,.45);padding:12px 22px;font-weight:700;font-size:20px}
+.big:hover{background:var(--gold2)}
+.big:active{transform:translate(2px,2px)}
+.ghost{background:var(--ink2);border:3px solid var(--line);padding:10px 14px;font-size:15px;color:var(--mute)}
+#createNote{min-height:1.3em;color:var(--purple);font-size:15px;margin:10px 0 0}
+.howto{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.howto div{background:var(--ink2);border:3px solid var(--line);padding:10px 12px;font-size:15px;color:var(--mute)}
+.howto b{display:block;color:var(--gold2);font-size:17px;margin-bottom:3px}
+@media (max-width:680px){.card{grid-template-columns:1fr;padding:16px;gap:16px}.prevbox{grid-template-columns:auto 1fr;justify-items:start;padding:8px 14px}#preview{width:104px;height:144px}#pickers{min-height:0}.howto{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+body.ingame #hud{display:block}
+.stats{position:absolute;left:12px;top:12px;display:flex;gap:10px;flex-wrap:wrap;max-width:calc(100% - 380px)}
+.stat{padding:6px 12px 7px;min-width:118px}
+.stat small{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px;line-height:1.1}
+.stat b{display:block;font-size:24px;line-height:1.15;text-shadow:2px 2px 0 rgba(0,0,0,.6)}
+.stat.carry b{color:var(--gold2)}
+.stat.carry small i{font-style:normal;color:var(--cream)}
+.bar{height:7px;background:var(--ink);margin-top:5px;border:1px solid var(--line);padding:1px}
+#hCarryBar{height:100%;width:0;background:repeating-linear-gradient(90deg,var(--gold) 0 6px,#c9952e 6px 7px);transition:width .2s}
+.stat.full{border-color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 3px var(--ink),0 0 14px var(--red)}}
+.stat.pot b{color:var(--green);font-size:18px}
+.coin{display:inline-block;width:10px;height:10px;background:var(--gold);box-shadow:inset -2px -2px 0 #a8781e,inset 2px 2px 0 #fff1b0}
+.topbtns{position:absolute;right:12px;top:12px;display:flex;gap:8px;pointer-events:auto}
+.tb{padding:8px 12px;font-size:16px;display:flex;align-items:center;gap:6px}
+.tb:hover{border-color:var(--gold)}
+.tb svg{width:16px;height:16px}
+.tb{min-width:44px;justify-content:center}
+@media (max-width:1799px){.tb span{display:none}.tb{padding:8px 10px}}
+.depth{position:absolute;right:12px;top:72px;width:150px;padding:8px 10px 10px}
+.depth h4{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:500;display:flex;justify-content:space-between}
+.depth h4 b{color:var(--cream);font-size:18px}
+.depth ol{list-style:none;margin:0;padding:0 0 0 14px;position:relative;border-left:3px solid var(--line)}
+.depth li{font-size:14px;color:var(--dim);padding:2px 0;display:flex;justify-content:space-between;gap:6px}
+.depth li i{font-style:normal;width:9px;height:9px;display:inline-block;margin-right:6px}
+.depth li.here{color:var(--cream)}
+#youMark{position:absolute;left:-9px;width:15px;height:4px;background:var(--gold2);box-shadow:0 0 8px var(--gold);transition:top .3s}
+#feed{position:absolute;left:12px;bottom:128px;list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse;gap:4px;max-width:min(460px,60vw)}
+#feed li{background:rgba(11,12,20,.85);border-left:4px solid var(--gold);padding:4px 10px;font-size:15px;color:var(--cream);transition:opacity 1s}
+#feed li.old{opacity:0}
+#banner{position:absolute;left:50%;top:20%;transform:translate(-50%,-8px);text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;background:rgba(9,10,18,.8);border:3px solid var(--line);padding:10px 20px;max-width:min(620px,90vw)}
+#banner.show{opacity:1;transform:translate(-50%,0)}
+#banner b{display:block;font-size:clamp(26px,4vw,40px);line-height:1.05;text-shadow:3px 3px 0 #000}
+#banner span{display:block;margin-top:4px;font-size:17px;color:var(--cream)}
+.hotbar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;align-items:flex-end}
+.slot{width:62px;height:62px;display:grid;place-items:center;position:relative;padding:0}
+.slot.sel{border-color:var(--gold2);box-shadow:0 0 0 3px var(--ink),0 0 14px rgba(242,193,78,.45)}
+.slot em{position:absolute;right:5px;bottom:2px;font-style:normal;color:var(--cream);font-size:15px;text-shadow:1px 1px 0 #000}
+.slot kbd{position:absolute;left:5px;top:2px;font:inherit;font-size:12px;color:var(--dim)}
+#scanBtn{width:auto;padding:0 14px;color:var(--cyan);font-weight:600;align-content:center;gap:0}
+#scanBtn small{font-size:12px;color:var(--dim);font-weight:400}
+#scanBtn.cool{color:var(--dim)}
+.ctrl{position:absolute;right:12px;bottom:96px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
+#actBtn,#recallBtn{display:none;background:var(--gold);color:#2b1d12;border:3px solid var(--ink);box-shadow:0 0 0 3px #a8781e,4px 4px 0 3px rgba(0,0,0,.45);padding:10px 16px;font-weight:700;font-size:17px}
+#recallBtn{background:var(--cream);box-shadow:0 0 0 3px #8a8070,4px 4px 0 3px rgba(0,0,0,.45)}
+#actBtn.show,#recallBtn.show{display:block}
+.keys{position:absolute;left:12px;bottom:14px;color:var(--mute);font-size:14px;padding:8px 12px;max-width:300px}
+.keys b{color:var(--gold2);font-weight:600}
+.pad{display:none}
+body.touch .keys{display:none}
+body.touch .pad{display:flex;position:absolute;bottom:16px;gap:10px;pointer-events:auto}
+body.touch .padL{left:14px} body.touch .padR{right:14px}
+.pad button{width:66px;height:66px;border-radius:50%;background:rgba(18,20,31,.82);border:3px solid var(--line);font-size:24px;color:var(--cream);touch-action:none}
+.pad button.on{border-color:var(--gold);background:rgba(242,193,78,.3)}
+body.touch .hotbar{bottom:96px}
+body.touch .slot{width:52px;height:52px}
+body.touch .ctrl{bottom:176px}
+body.touch #feed{bottom:176px}
+
+.panel{position:fixed;z-index:10;right:12px;top:72px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 180px);overflow:auto;padding:18px;display:none}
+.panel.open{display:block}
+.panel h2{margin:0 0 4px;color:var(--gold2);font-size:28px;text-shadow:2px 2px 0 #000}
+.panel .x{position:absolute;right:10px;top:10px;background:var(--ink2);border:2px solid var(--line);width:32px;height:32px;font-size:16px;color:var(--mute);padding:0}
+.panel p{margin:4px 0 12px;color:var(--mute);font-size:16px}
+.panel ul,.panel ol{list-style:none;margin:0;padding:0}
+.panel li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:2px solid var(--line);font-size:16px}
+.panel li small{color:var(--mute);font-size:14px}
+.panel li button{background:var(--gold);color:#2b1d12;border:3px solid var(--ink);box-shadow:0 0 0 2px #a8781e;padding:6px 12px;font-weight:700;white-space:nowrap}
+.panel li button:disabled{background:var(--panel2);color:var(--dim);box-shadow:0 0 0 2px var(--line)}
+.lv{color:var(--green);font-size:14px}
+.panel li.done b{color:var(--green)}
+.tick{color:var(--green);font-size:22px}
+.panel li.you{color:var(--gold2)}
+.qbar{height:6px;background:var(--ink);margin-top:5px;border:1px solid var(--line);width:180px;max-width:100%}
+.qbar i{display:block;height:100%;background:var(--green)}
+.notes h3{margin:14px 0 4px;font-size:18px;color:var(--cream)}
+.notes ul li{display:block;padding:4px 0 4px 16px;border:0;position:relative;color:var(--cream);font-size:16px}
+.notes ul li:before{content:"";position:absolute;left:0;top:11px;width:7px;height:7px;background:var(--green)}
+.hold{background:var(--ink2);border:2px dashed var(--line);padding:10px 12px;margin-top:14px;font-size:15px;color:var(--mute)}
+.hold b{color:var(--gold2)}
+.ores{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;font-size:15px;min-height:18px}
+.ores span{display:flex;align-items:center;gap:3px;background:var(--ink);padding:1px 5px 1px 2px;border:1px solid var(--line)}
+.ores img{width:16px;height:16px;image-rendering:pixelated}
+.ores em{font-style:normal;color:var(--dim);font-size:13px}
+.stat.rush b{color:var(--gold)}
+.stat.rush.live{border-color:var(--gold2);animation:pulseGold 1s infinite}
+.stat.rush.live b{color:var(--gold2)}
+@keyframes pulseGold{50%{box-shadow:0 0 0 3px var(--ink),0 0 16px var(--gold)}}
+.ore{display:flex;align-items:center;gap:10px}
+.ore img{width:32px;height:32px;image-rendering:pixelated;border:2px solid var(--ink)}
+.worth{font-size:22px;color:var(--gold2);white-space:nowrap}
+.worth small{font-size:13px;color:var(--mute)}
+#tut{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(6,7,14,.72)}
+.tutcard{width:min(520px,100%);padding:22px 22px 18px;position:relative}
+.tutcard small{color:var(--dim);font-size:14px}
+.tutcard h2{margin:2px 0 12px;font-size:30px;color:var(--gold2);text-shadow:2px 2px 0 #000;line-height:1.05}
+.tutcard p{margin:12px 0 0;font-size:18px;color:var(--cream);line-height:1.45}
+.tutnav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px}
+.tutnav .big{padding:10px 18px;font-size:18px}
+#tutDots{display:flex;gap:5px}
+#tutDots i{width:8px;height:8px;background:var(--line)}
+#tutDots i.on{background:var(--gold2)}
+.tutskip{position:absolute;right:12px;top:12px;background:none;border:0;color:var(--dim);font-size:15px;text-decoration:underline}
+.oregrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.oregrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.oregrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.oregrid li{background:var(--ink2);border:2px solid var(--line);padding:8px 4px;text-align:center;font-size:14px}
+.oregrid img{width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto 4px}
+.oregrid b{display:block;font-size:14px}
+.oregrid span{color:var(--mute);font-size:13px}
+.tutpic{height:110px;border:3px solid var(--line);background:var(--ink2) center/cover no-repeat;image-rendering:pixelated;position:relative;overflow:hidden}
+.tp-town{background:linear-gradient(#7cc4ff 0 62%,#8a8790 62% 80%,#7a4e2c 80%)}
+.tp-town:after{content:"VAULT · SHOP · QUESTS · MINES →";position:absolute;left:0;right:0;top:40%;text-align:center;font-size:16px;color:#2b1d12;font-weight:700}
+.tp-dig{background:linear-gradient(90deg,#3d3f4f 0 45%,#1f2029 45% 55%,#3d3f4f 55%)}
+.tp-dig:after{content:"↓  dig down the shaft  ↓";position:absolute;inset:0;display:grid;place-items:center;color:var(--gold2);font-size:18px}
+.tp-bank{background:linear-gradient(#7cc4ff 0 60%,#8a8790 60%)}
+.tp-bank:after{content:"backpack  →  VAULT  =  banked gold";position:absolute;inset:0;display:grid;place-items:center;color:#2b1d12;font-size:17px;font-weight:700}
+.tp-rush{background:radial-gradient(circle at 50% 50%,#ffd54a 0 14%,#5a4a20 15%,#1f2029 40%)}
+.tp-rush:after{content:"GOLD RUSH!";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;font-weight:700;text-shadow:3px 3px 0 #000}
+.tp-board{background:var(--ink2)}
+.tp-board:after{content:"1. you  2. them  3. ...  →  airdrop";position:absolute;inset:0;display:grid;place-items:center;color:var(--green);font-size:17px}
+@media (max-width:640px){.oregrid{grid-template-columns:repeat(3,minmax(0,1fr))}.tutcard h2{font-size:24px}.tutcard p{font-size:16px}.stat.rush{display:none}}
+@media (max-height:500px){.tutpic{height:56px}.oregrid img{width:28px;height:28px}.tutcard p{font-size:15px;margin-top:8px}.tutcard{padding:14px}.stat.rush{display:none}}
+.wnote{display:block;color:var(--dim);font-size:13px;margin-top:5px}
+.namerow input:disabled{color:var(--mute);background:var(--ink2)}
+.stat.round b{color:var(--green)}
+.share{color:var(--dim);font-size:13px;margin-left:auto;margin-right:10px}
+.paidh{margin:16px 0 4px;font-size:18px}
+#paidList a{color:var(--green);font-size:14px}
+#chat{position:absolute;left:12px;bottom:14px;width:min(340px,40vw);padding:8px;pointer-events:auto;display:flex;flex-direction:column;gap:6px;background:rgba(18,20,31,.82)}
+#chatList{list-style:none;margin:0;padding:0;height:128px;overflow-y:auto;font-size:14px;line-height:1.35}
+#chatList li{padding:1px 0;word-wrap:break-word}
+#chatList li b{color:var(--gold2);font-weight:600}
+#chatList li.me b{color:var(--green)}
+#chatForm{display:flex;gap:6px}
+#chatIn{flex:1;min-width:0;font:inherit;font-size:15px;background:var(--ink);color:var(--cream);border:2px solid var(--line);padding:5px 8px;-webkit-user-select:text;user-select:text}
+#chatIn:focus{outline:none;border-color:var(--gold)}
+#chatForm button{background:var(--gold);color:#2b1d12;border:2px solid var(--ink);font-weight:700;padding:4px 10px}
+#chatNote{color:var(--red);font-size:13px;min-height:0}
+#chatNote:empty{display:none}
+#chatToggle{display:none;position:absolute;left:12px;top:84px;pointer-events:auto}
+#chatToggle.new{border-color:var(--gold2);color:var(--gold2)}
+body.touch #chat{display:none;top:84px;bottom:auto;width:min(360px,80vw)}
+body.touch #chat.open{display:flex}
+body.touch #chatToggle{display:block}
+#feed{bottom:196px!important}
+body.touch #feed{bottom:176px!important}
+.questtip{position:absolute;top:62px;right:250px;background:var(--gold);color:#2b1d12;font-weight:700;padding:6px 10px;border:3px solid var(--ink);pointer-events:none;animation:bob 1s ease-in-out infinite;white-space:nowrap}
+@keyframes bob{50%{transform:translateY(5px)}}
+#pauseMenu{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:rgba(6,7,14,.72)}
+.keylist{font-size:16px!important;color:var(--mute)!important}
+.keylist b{color:var(--gold2)}
+.pausebtns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.demo{position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:6;background:rgba(153,69,255,.9);color:#fff;padding:4px 12px;font-size:14px;pointer-events:none;display:none;white-space:nowrap}
+body.promo #hud,body.promo .panel,body.promo .demo,body.promo .rotate{display:none!important}
+body.ingame .demo{display:block;animation:fadeAway 1s 12s forwards}
+@keyframes fadeAway{to{opacity:0;visibility:hidden}}
+.rotate{display:none}
+@media (orientation:portrait) and (pointer:coarse){body.ingame .rotate{display:block;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:rgba(11,12,20,.9);border:3px solid var(--line);padding:8px 14px;font-size:16px;pointer-events:none;animation:fadeAway 1s 6s forwards}}
+@media (max-width:900px){.depth{display:none}.stats{max-width:calc(100% - 250px)}}
+@media (max-width:640px){.stats{max-width:calc(100% - 130px);gap:6px}.stat{min-width:0;padding:4px 8px}.stat b{font-size:18px}.stat small{font-size:12px}.stat.life,.stat.pot{display:none}.topbtns{flex-direction:column;align-items:flex-end}.tb span{display:none}.demo{bottom:176px;white-space:normal;width:80vw;text-align:center}}
+@media (max-height:500px){.stat{padding:3px 8px;min-width:0}.stat small{font-size:12px}.stat b{font-size:18px}.stat.life,.stat.pot,.depth{display:none}.tb{padding:5px 8px;font-size:14px}.tb span{display:none}body.touch .hotbar{bottom:14px}body.touch .ctrl,body.touch #feed{bottom:86px}body.touch .slot{width:48px;height:48px}#banner{top:24%}#banner b{font-size:24px}#banner span{font-size:15px}.panel{top:58px;max-height:calc(100% - 70px)}}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Trenchtown game world"></canvas>
+<div class="rotate">Turn your phone sideways for a bigger view</div>
+
+
+<div id="creator">
+  <form class="card px" id="createForm">
+    <div class="title"><h1>Trenchtown</h1><span>Free to play · Hold to earn</span></div>
+    <p class="lore">The charts went red. There was nothing left to buy. So the trenchers picked up shovels and went underground. <b>Dig for gold, bank it in town, dodge the rugs.</b> The top 10 each day get airdropped.</p>
+    <div class="prevbox"><canvas id="preview" width="156" height="216"></canvas><div class="prevname" id="prevName"></div></div>
+    <div>
+      <div id="tabs" role="tablist" aria-label="Customise"></div>
+      <div id="pickers"></div>
+      <div class="pick"><span>Your X handle (shown on the board)</span>
+        <div class="namerow"><input id="nameIn" maxlength="16" placeholder="@yourhandle" autocomplete="off" spellcheck="false"></div></div>
+      <div class="pick"><span>Your Solana wallet (for payouts)</span>
+        <div class="namerow"><input id="walletIn" maxlength="44" placeholder="Paste your wallet address" autocomplete="off" spellcheck="false"></div><small class="wnote" id="walletNote"></small></div>
+      <div class="actions"><button class="big" type="submit" id="enterBtn">Enter Trenchtown</button><button type="button" class="ghost" id="randBtn">Random look</button></div>
+      <p id="createNote" aria-live="polite"></p>
+    </div>
+    <div class="howto">
+      <div><b>Dig</b>Mine down from the shaft. Gold starts around 25m.</div>
+      <div><b>Carry</b>Ore sits in your backpack until you bank it.</div>
+      <div><b>Bank</b>Only gold in the Vault counts for today's top 10.</div>
+      <div><b>Survive</b>Rugs and gas make you drop your bag. Anyone can grab it.</div>
+    </div>
+  </form>
+</div>
+
+<div id="hud">
+  <div class="stats">
+    <div class="stat carry px" id="carryBox"><small>Carrying <i id="hCap">0/30</i></small><b id="hCarry">0</b><div class="bar"><div id="hCarryBar"></div></div><div class="ores" id="hOres"></div></div>
+    <div class="stat px"><small><span class="coin"></span>Your round total</small><b id="hToday">0</b></div>
+    <div class="stat round px"><small id="hRoundName">Paid rounds</small><b id="hRound">…</b></div>
+    <div class="stat life px hidden"><small>Gold to spend</small><b id="hLife">0</b></div>
+    <div class="stat rush px" id="rushBox"><small>Next Gold Rush</small><b id="hRush">0:45</b></div>
+    <div class="stat pot px"><small>Paid to top 10</small><b id="hPot">Fills from fees</b></div>
+  </div>
+  <div class="topbtns">
+    <button class="tb px" id="helpBtn" type="button" aria-label="How to play"><b style="color:#9ff0ff">?</b><span>How to play</span></button>
+    <button class="tb px" data-panel="guide" type="button" aria-label="Ore guide"><svg viewBox="0 0 16 16"><path d="M8 1l5 5-5 9-5-9z" fill="#14f195"/><path d="M8 1l5 5H3z" fill="#9945ff"/></svg><span>Ores</span></button>
+    <button class="tb px" data-panel="board" type="button" aria-label="Top 10"><svg viewBox="0 0 16 16"><path d="M2 14h12v1H2zM3 9h3v5H3zM7 5h3v9H7zM11 8h3v6h-3z" fill="#ffd75e"/></svg><span>Top 10</span></button>
+    <button class="tb px" data-panel="quests" type="button" aria-label="Quests"><svg viewBox="0 0 16 16"><path d="M3 1h10v14H3z" fill="#a8743f"/><path d="M5 4h6v1H5zM5 7h6v1H5zM5 10h4v1H5z" fill="#fff4dd"/></svg><span>Quests</span></button>
+    <button class="tb px" data-panel="notice" type="button" aria-label="Updates"><svg viewBox="0 0 16 16"><path d="M2 5h3l6-3v12l-6-3H2z" fill="#9945ff"/><path d="M12 6h2v4h-2z" fill="#14f195"/></svg><span>Updates</span></button>
+    <button class="tb px" id="muteBtn" type="button">Sound on</button>
+    <button class="tb px" id="pauseBtn" type="button" aria-label="Pause (Esc)"><b>II</b></button>
+    <button class="tb px" id="menuBtn" type="button" aria-label="Back to menu"><svg viewBox="0 0 16 16"><path d="M8 2l6 6h-2v6H9v-4H7v4H4V8H2z" fill="#ffd75e"/></svg><span>Menu</span></button>
+  </div>
+  <div class="depth px" aria-label="Depth guide">
+    <h4>Depth <b id="hDepth">0m</b></h4>
+    <ol id="layers"><span id="youMark"></span>
+      <li data-m="2"><span><i style="background:#3a3a44"></i>Coal</span><span>2m+</span></li>
+      <li data-m="14"><span><i style="background:#ead2bf"></i>Iron</span><span>14m+</span></li>
+      <li data-m="25"><span><i style="background:#f2c14e"></i>Gold</span><span>25m+</span></li>
+      <li data-m="55"><span><i style="background:#14f195"></i>SOL</span><span>55m+</span></li>
+      <li data-m="82"><span><i style="background:#e0485c"></i>Relics</span><span>82m+</span></li>
+      <li data-m="118"><span><i style="background:#1c1b22;border:1px solid #555"></i>Bedrock</span><span>118m</span></li>
+    </ol>
+  </div>
+  <div id="banner" role="status" aria-live="polite"></div>
+  <ul id="feed" aria-live="polite"></ul>
+  <div class="hotbar" role="toolbar" aria-label="Tools">
+    <button class="slot px sel" type="button" title="Pickaxe (1)"><kbd>1</kbd><svg viewBox="0 0 16 16" width="30" height="30"><path d="M3 4c3-3 8-3 11 0-3-1-6-1-8 1z" fill="#c0c4cc"/><rect x="7" y="4" width="2" height="11" transform="rotate(35 8 9)" fill="#8a5a2b"/></svg></button>
+    <button class="slot px" type="button" title="Ladder (2)"><kbd>2</kbd><svg viewBox="0 0 16 16" width="28" height="28"><rect x="3" y="1" width="2" height="14" fill="#8a5a2b"/><rect x="11" y="1" width="2" height="14" fill="#8a5a2b"/><rect x="3" y="3" width="10" height="2" fill="#b07a3e"/><rect x="3" y="8" width="10" height="2" fill="#b07a3e"/><rect x="3" y="13" width="10" height="2" fill="#b07a3e"/></svg><em id="cLad">0</em></button>
+    <button class="slot px" type="button" title="Torch (3)"><kbd>3</kbd><svg viewBox="0 0 16 16" width="28" height="28"><rect x="7" y="6" width="2" height="9" fill="#6a4224"/><rect x="6" y="2" width="4" height="5" fill="#ffb43a"/><rect x="7" y="3" width="2" height="2" fill="#fff1b0"/></svg><em id="cTor">0</em></button>
+    <button class="slot px" type="button" title="Dirt block (4)"><kbd>4</kbd><svg viewBox="0 0 16 16" width="26" height="26"><rect x="1" y="1" width="14" height="14" fill="#7a4e2c"/><rect x="3" y="4" width="2" height="2" fill="#5c381d"/><rect x="9" y="8" width="2" height="2" fill="#94643c"/><rect x="6" y="11" width="2" height="1" fill="#5c381d"/></svg><em id="cBlk">0</em></button>
+    <button class="slot px" id="scanBtn" type="button" title="Scan for ore (Q)">SCAN<small>Q</small></button>
+  </div>
+  <div class="ctrl"><button id="actBtn" type="button">Bank</button><button id="recallBtn" type="button">Climb out (R)</button></div>
+  <div id="chat" class="px">
+    <ul id="chatList" aria-live="polite"></ul>
+    <form id="chatForm"><input id="chatIn" maxlength="120" placeholder="Press Enter to chat, Enter again to send" autocomplete="off"><button type="submit">Send</button></form>
+    <small id="chatNote"></small>
+  </div>
+  <button id="chatToggle" class="tb px" type="button">Chat</button>
+  <div class="questtip hidden" id="questTip">▲ Press here for today's quests</div>
+  <div class="pad padL"><button data-pad="left" aria-label="Left">◀</button><button data-pad="right" aria-label="Right">▶</button></div>
+  <div class="pad padR"><button data-pad="down" aria-label="Down">▼</button><button data-pad="jump" aria-label="Jump or climb">▲</button></div>
+</div>
+
+<section class="panel px" id="p_guide" aria-label="Ore guide"><button class="x" aria-label="Close">✕</button>
+  <h2>What ore is worth</h2><p>Everything you mine turns into gold when you bank it at the Vault. Banked gold puts you on today's top 10, and you can spend it in the shop without losing your place.</p><ul id="guideList"></ul>
+  <div class="hold">Carried ore doesn't count until it's banked. Rugs and gas make you drop it.</div></section>
+<section class="panel px" id="p_board" aria-label="Today's top 10"><button class="x" aria-label="Close">✕</button>
+  <h2 id="boardTitle">Top 10</h2><p id="boardRank">Most gold banked this round wins.</p><ol id="boardList"></ol>
+  <div class="hold"><b>50% of creator fees</b> go to the top 10 diggers.<br>Launch day: the first payout is 5 minutes after launch, then every 10 minutes for 2 hours, then every 30 minutes.<br>From tomorrow: one big payout every day at 6pm GMT.<br>Hold <b>$25</b> of the coin to get paid.</div>
+  <h3 class="paidh">Paid so far</h3><ul id="paidList"></ul></section>
+<section class="panel px" id="p_quests" aria-label="Quests"><button class="x" aria-label="Close">✕</button>
+  <h2>Daily quests</h2><p id="raffleNote"></p><ul id="questList"></ul></section>
+<section class="panel px" id="p_shop" aria-label="Shop"><button class="x" aria-label="Close">✕</button>
+  <h2>The shop</h2><p>You have <b id="shopGold">0</b> gold to spend. Spending never lowers your leaderboard score.</p><ul id="shopList"></ul>
+  <h3 class="paidh">Holder pickaxes</h3><p id="holdNow" style="margin:2px 0 6px"></p><ul id="holderPicks"></ul></section>
+<section class="panel px notes" id="p_notice" aria-label="Update notes"><button class="x" aria-label="Close">✕</button>
+  <h2>Update · 9 December</h2><p>Trenchtown opens its gates.</p>
+  <h3>New</h3><ul><li>The town: Vault, shop, quest board</li><li>Coal, iron, gold, SOL crystals and relics, richer the deeper you go</li><li>Ore sparkles in the dark, and Scan (Q) shows what's near you</li><li>Gold Rush every 15 minutes. First there wins</li><li>Rug traps and gas pockets. Drop your bag and anyone can take it</li><li>Holder pickaxes: hold 1% for iron, 2% for gold, 3% for diamond. Each one digs faster</li></ul>
+  <h3>Payouts</h3><ul><li>50% of creator fees go to the top 10 diggers</li><li>Launch day: first payout 5 minutes after launch, then every 10 minutes for 2 hours, then every 30 minutes</li><li>From tomorrow: one big payout every day at 6pm GMT</li><li>Every payout is posted with its Solscan link</li></ul>
+  <h3>Next</h3><ul><li>New land opens in the east every day</li><li>See other trenchers live, with chat</li></ul>
+  <p style="margin-top:12px">Tell us what to add next in the replies on X. The best ideas go in tomorrow's update.</p></section>
+
+<div id="pauseMenu" class="hidden"><div class="tutcard px" role="dialog" aria-modal="true" aria-label="Paused">
+  <h2>Paused</h2>
+  <p class="keylist"><b>A D</b> walk · <b>W</b> or <b>Space</b> jump and climb · <b>S</b> climb down · <b>hold mouse</b> dig next to you · <b>right click</b> place a ladder · <b>1–4</b> tools · <b>Q</b> scan · <b>E</b> use buildings · <b>R</b> climb out · <b>Enter</b> chat · <b>Esc</b> pause</p>
+  <div class="pausebtns"><button type="button" class="big" id="resumeBtn">Resume</button><button type="button" class="ghost" id="pauseHelp">How to play</button><button type="button" class="ghost" id="pauseLook">Back to menu</button></div>
+</div></div>
+<div id="tut" class="hidden"><div class="tutcard px" role="dialog" aria-modal="true" aria-label="How to play">
+  <div id="tutBody"></div>
+  <div class="tutnav"><button type="button" class="ghost" id="tutBack">Back</button><span id="tutDots"></span><button type="button" class="big" id="tutNext">Next</button></div>
+  <button type="button" class="tutskip" id="tutSkip">Skip</button>
+</div></div>
+<script src="font.js"></script>
+<script src="game.js"></script>
+<script>if (/[?&]promo/.test(location.search)) document.write('<script src="promo.js"><\/script>');</script>
+</body>
+</html>

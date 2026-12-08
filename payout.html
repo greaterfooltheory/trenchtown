@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Trenchtown payouts</title>
+<script src="config.js"></script>
+<style>
+:root{--ink:#0b0c14;--panel:#1a1d2b;--line:#353b55;--gold:#f2c14e;--cream:#fff4dd;--mute:#c2c7da;--dim:#8a90a8;--green:#14f195;--red:#ff5a6e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--cream);font:16px/1.45 ui-monospace,Menlo,monospace;padding:20px}
+main{max-width:1000px;margin:0 auto}
+h1{color:var(--gold);margin:0 0 4px}
+.box{background:var(--panel);border:2px solid var(--line);padding:16px;margin:14px 0}
+label{display:block;color:var(--mute);font-size:14px;margin-bottom:4px}
+input,select{font:inherit;background:var(--ink);color:var(--cream);border:2px solid var(--line);padding:8px 10px}
+button{font:inherit;font-weight:700;background:var(--gold);color:#2b1d12;border:2px solid var(--ink);padding:9px 16px;cursor:pointer}
+button.ghost{background:transparent;color:var(--mute);border-color:var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.num{text-align:right}
+tr.skip td{color:var(--dim);text-decoration:line-through}
+tr.flag td{background:rgba(255,90,110,.12)}
+.ok{color:var(--green)} .bad{color:var(--red)} .note{color:var(--dim);font-size:14px}
+#status{min-height:1.4em;margin-top:10px}
+textarea{width:100%;min-height:110px;font:inherit;background:var(--ink);color:var(--cream);border:2px solid var(--line);padding:10px}
+a{color:var(--green)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Trenchtown payouts</h1>
+  <p class="note">Private page. Keep the link and the secret to yourself.</p>
+
+  <div class="box">
+    <div class="row">
+      <div><label for="secret">Secret</label><input id="secret" type="password" size="22" autocomplete="off"></div>
+      <button id="loadBtn" type="button">Load rounds</button>
+      <button id="startBtn" class="ghost" type="button">Start the launch clock</button>
+    </div>
+    <p class="note" id="clockNote"></p>
+  </div>
+
+  <div class="box">
+    <div class="row">
+      <div><label for="round">Round</label><select id="round"></select></div>
+      <div><label for="pot">Pot to pay (SOL)</label><input id="pot" type="number" step="0.001" min="0" placeholder="e.g. 0.8" size="10"></div>
+      <button id="checkBtn" type="button">Check top 10</button>
+    </div>
+    <p class="note">Claim your creator fees on pump.fun first, then put half of what you claimed in the pot box. Each wallet is checked for $<span id="minHold"></span> of the coin; anyone below that is skipped and the next player moves up.</p>
+    <table id="tbl"><thead><tr><th>#</th><th>X handle</th><th>Wallet</th><th class="num">Gold</th><th class="num">Banks</th><th class="num">Best bank</th><th class="num">Holds</th><th class="num">Share</th><th class="num">SOL</th></tr></thead><tbody></tbody></table>
+    <p class="note">Rows in red look unusual (a lot of gold from very few banks). Check them before paying. You can untick anyone to skip them.</p>
+    <div class="row" style="margin-top:12px"><button id="payBtn" type="button" disabled>Connect Phantom and pay</button><span id="sum" class="note"></span></div>
+    <div id="status" aria-live="polite"></div>
+  </div>
+
+  <div class="box"><label for="tweet">Post for X</label><textarea id="tweet" readonly></textarea><div class="row" style="margin-top:8px"><button id="copyBtn" class="ghost" type="button">Copy</button></div></div>
+</main>
+<script type="module">
+const C = window.TOWN, $ = id => document.getElementById(id);
+const SB = C.SUPABASE_URL, H = { apikey: C.SUPABASE_KEY, Authorization: `Bearer ${C.SUPABASE_KEY}`, "Content-Type": "application/json" };
+const rpc = async (fn, body) => { const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: "POST", headers: H, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.message || "error"); return j; };
+const SPLIT = [25, 18, 13, 10, 8, 7, 6, 5, 4, 4];
+const RPCS = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"];
+let web3 = null, rows = [], picks = [];
+$("minHold").textContent = C.MIN_HOLD_USD;
+try { $("secret").value = localStorage.getItem("town_secret") || ""; } catch {}
+const status = (s, cls = "") => { $("status").className = cls; $("status").textContent = s; };
+async function solRpc(method, params) { let last; for (const url of RPCS) { try { const j = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }).then(r => r.json()); if (j.error) throw new Error(j.error.message); return j.result; } catch (e) { last = e; } } throw last; }
+async function w3() { if (!web3) web3 = await import("https://cdn.jsdelivr.net/npm/@solana/web3.js@1.95.3/+esm"); return web3; }
+let price = null, mintOwner = null;
+async function holdUsd(wallet) {
+  if (!C.CA) return null; const { PublicKey } = await w3();
+  if (!mintOwner) mintOwner = (await solRpc("getAccountInfo", [C.CA, { encoding: "base64" }])).value.owner;
+  if (price == null) { const j = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${C.CA}`).then(r => r.json()); const p = (j.pairs || []).sort((a, b) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0)); price = p.length ? parseFloat(p[0].priceUsd) : 0; }
+  const ata = PublicKey.findProgramAddressSync([new PublicKey(wallet).toBuffer(), new PublicKey(mintOwner).toBuffer(), new PublicKey(C.CA).toBuffer()], new PublicKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL"))[0].toBase58();
+  const acc = await solRpc("getAccountInfo", [ata, { encoding: "jsonParsed" }]); return (acc.value ? acc.value.data.parsed.info.tokenAmount.uiAmount || 0 : 0) * price;
+}
+$("loadBtn").onclick = async () => {
+  const sec = $("secret").value.trim(); try { localStorage.setItem("town_secret", sec); } catch {}
+  try {
+    const list = await rpc("town_rounds", { p_secret: sec });
+    const info = await fetch(`${SB}/rest/v1/town_round_public?select=*`, { headers: H }).then(r => r.json());
+    const cur = info[0] ? info[0].round : "";
+    $("clockNote").textContent = info[0] && info[0].ladder > 0 ? `Clock is running. Current round: ${cur}${info[0].ends_at ? `, ends ${new Date(info[0].ends_at).toLocaleTimeString("en-GB")}` : ""}.` : "Clock not started yet. Press Start at launch.";
+    const sorted = list.sort((a, b) => (parseInt(b.round.replace(/\D/g, "")) || 0) - (parseInt(a.round.replace(/\D/g, "")) || 0));
+    $("round").innerHTML = sorted.map(r => `<option value="${r.round}">${r.round}${r.round === cur ? " (still running)" : ""}${r.paid ? " · paid" : ""} · ${r.players} players</option>`).join("");
+    const firstDone = sorted.find(r => r.round !== cur && !r.paid && r.round !== "Warm-up"); if (firstDone) $("round").value = firstDone.round;
+    status(`Loaded ${list.length} rounds.`, "ok");
+  } catch (e) { status("Couldn't load: " + e.message, "bad"); }
+};
+$("startBtn").onclick = async () => {
+  if (!confirm("Start the launch clock now? Round 1 (10 minutes) starts this minute. Running this again restarts the clock.")) return;
+  try { const n = await rpc("town_start", { p_secret: $("secret").value.trim() }); status(`Clock started. ${n} rounds scheduled until the switch to daily payouts.`, "ok"); $("loadBtn").click(); } catch (e) { status("Couldn't start: " + e.message, "bad"); }
+};
+$("checkBtn").onclick = async () => {
+  status("Checking wallets…"); $("payBtn").disabled = true;
+  try {
+    rows = await rpc("town_payout_list", { p_secret: $("secret").value.trim(), p_round: $("round").value });
+    price = null;
+    for (const r of rows) { try { r.usd = await holdUsd(r.wallet); } catch { r.usd = undefined; } r.flag = r.banks <= 2 && r.total > 1500; r.on = (r.usd == null || r.usd >= C.MIN_HOLD_USD) && r.usd !== undefined; }
+    render(); status(C.CA ? "Checked. Review the list, then pay." : "No CA in config.js yet, so holdings weren't checked.", C.CA ? "ok" : "bad");
+  } catch (e) { status("Couldn't check: " + e.message, "bad"); }
+};
+function render() {
+  const pot = parseFloat($("pot").value) || 0; picks = rows.filter(r => r.on).slice(0, 10);
+  $("tbl").querySelector("tbody").innerHTML = rows.map(r => { const i = picks.indexOf(r), share = i >= 0 ? SPLIT[i] : 0, sol = pot * share / 100;
+    return `<tr class="${i < 0 ? "skip" : ""} ${r.flag ? "flag" : ""}"><td><input type="checkbox" data-w="${r.wallet}" ${r.on ? "checked" : ""}> ${r.rank}</td><td><a href="https://x.com/${r.handle}" target="_blank" rel="noopener">@${r.handle}</a></td><td title="${r.wallet}">${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)}</td><td class="num">${r.total}</td><td class="num">${r.banks}</td><td class="num">${r.best_bank}</td><td class="num ${r.usd == null ? "" : r.usd >= C.MIN_HOLD_USD ? "ok" : "bad"}">${r.usd == null ? "?" : r.usd === undefined ? "error" : "$" + r.usd.toFixed(0)}</td><td class="num">${share ? share + "%" : ""}</td><td class="num">${sol ? sol.toFixed(4) : ""}</td></tr>`; }).join("");
+  $("tbl").querySelectorAll("[data-w]").forEach(cb => cb.onchange = () => { rows.find(r => r.wallet === cb.dataset.w).on = cb.checked; render(); });
+  const total = picks.reduce((a, r, i) => a + pot * SPLIT[i] / 100, 0);
+  $("sum").textContent = picks.length ? `${picks.length} wallets, ${total.toFixed(4)} SOL total` : ""; $("payBtn").disabled = !(picks.length && pot > 0);
+}
+$("pot").oninput = () => rows.length && render();
+$("payBtn").onclick = async () => {
+  const pot = parseFloat($("pot").value) || 0; if (!picks.length || pot <= 0) return;
+  const provider = window.phantom?.solana || window.solana; if (!provider || !provider.isPhantom) { status("Phantom wasn't found in this browser.", "bad"); return; }
+  const total = picks.reduce((a, r, i) => a + pot * SPLIT[i] / 100, 0);
+  if (!confirm(`Send ${total.toFixed(4)} SOL to ${picks.length} wallets for ${$("round").value}? Phantom will show you the transaction before anything is sent.`)) return;
+  try {
+    const { PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } = await w3();
+    const { publicKey } = await provider.connect();
+    const bh = await solRpc("getLatestBlockhash", [{ commitment: "finalized" }]);
+    const tx = new Transaction({ feePayer: publicKey, recentBlockhash: bh.value.blockhash });
+    picks.forEach((r, i) => tx.add(SystemProgram.transfer({ fromPubkey: publicKey, toPubkey: new PublicKey(r.wallet), lamports: Math.floor(pot * SPLIT[i] / 100 * LAMPORTS_PER_SOL) })));
+    status("Approve it in Phantom…");
+    const { signature } = await provider.signAndSendTransaction(tx);
+    status(`Sent. Recording… ${signature}`, "ok");
+    await rpc("town_payout_record", { p_secret: $("secret").value.trim(), p_round: $("round").value, p_sig: signature, p_total_sol: +total.toFixed(4) });
+    status(`Paid and recorded. https://solscan.io/tx/${signature}`, "ok");
+    const lines = picks.slice(0, 3).map((r, i) => `${["1st", "2nd", "3rd"][i]} @${r.handle}: ${(pot * SPLIT[i] / 100).toFixed(3)} SOL`).join("\n");
+    $("tweet").value = `${$("round").value} paid out.\n\n${lines}\n\n${total.toFixed(3)} SOL sent to the top ${picks.length} trenchers.\nhttps://solscan.io/tx/${signature}\n\nNext round is already running. Get digging.\n${C.TICKER}`;
+  } catch (e) { status("Not sent: " + (e.message || e), "bad"); }
+};
+$("copyBtn").onclick = () => { navigator.clipboard.writeText($("tweet").value); $("copyBtn").textContent = "Copied"; setTimeout(() => $("copyBtn").textContent = "Copy", 1500); };
+</script>
+</body>
+</html>
