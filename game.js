@@ -323,10 +323,11 @@ function moveChar(c, inp) {
   const lad = onLadder(c);
   c.climbing = lad && (inp.up || inp.down || (c.climbing && !c.onGround));
   if (c.climbing) { c.vy = inp.up ? -1.5 : inp.down ? 1.5 : 0; }
-  else { c.vy = Math.min(7, c.vy + .32); if (inp.jump && c.onGround) { c.vy = -5.3; if (c === me) SFX.jump(); } }
+  else { const resting = c.onGround && c.vy >= 0 && collides(c, c.x, c.y + 1); c.vy = resting ? 0 : Math.min(7, c.vy + .32); if (inp.jump && c.onGround) { c.vy = -5.3; if (c === me) SFX.jump(); } }
   // horizontal, with a small auto step-up so walking over 1-tile bumps is easy
   if (c.vx) { if (!collides(c, c.x + c.vx, c.y)) c.x += c.vx; else if (c.onGround && !collides(c, c.x + c.vx, c.y - T - 1) && !collides(c, c.x, c.y - T - 1)) { c.y -= T; c.x += c.vx; } }
-  if (!collides(c, c.x, c.y + c.vy)) { c.y += c.vy; c.onGround = false; }
+  if (c.vy === 0 && c.onGround && !c.climbing && collides(c, c.x, c.y + 1)) { /* standing still on the ground: don't let gravity nudge us a pixel up and down */ }
+  else if (!collides(c, c.x, c.y + c.vy)) { c.y += c.vy; c.onGround = false; }
   else { if (c.vy > 0) { c.y = Math.floor((c.y + c.h + c.vy) / T) * T - c.h; c.onGround = true; } else c.y = Math.ceil((c.y + c.vy) / T) * T; c.vy = 0; }
   if (c.vx && c.onGround) c.walk += .25; else if (!c.vx) c.walk = 0;
   c.x = Math.max(0, Math.min(WW * T - c.w, c.x));
