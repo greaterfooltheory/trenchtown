@@ -32,23 +32,23 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 body.promo #loader{display:none}
 #creator{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;overflow:auto;
   background:radial-gradient(ellipse at 50% 0%,rgba(153,69,255,.28),transparent 55%),radial-gradient(ellipse at 50% 100%,rgba(242,193,78,.16),transparent 60%),rgba(9,10,18,.9)}
-.card{width:min(820px,100%);padding:24px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:24px}
+.card{width:min(820px,100%);padding:20px 22px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px 22px}
 .title{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.title h1{margin:0;font-size:clamp(40px,7vw,64px);line-height:.9;color:var(--gold);letter-spacing:1px;text-shadow:4px 4px 0 #6a3d10,0 0 24px rgba(242,193,78,.25)}
+.title h1{margin:0;font-size:clamp(34px,5.5vw,54px);line-height:.9;color:var(--gold);letter-spacing:1px;text-shadow:4px 4px 0 #6a3d10,0 0 24px rgba(242,193,78,.25)}
 .title span{color:var(--green);font-size:15px;border:2px solid var(--green);padding:2px 8px}
-.lore{grid-column:1/-1;margin:-10px 0 0;color:var(--mute);font-size:17px;max-width:62ch}
+.lore{grid-column:1/-1;margin:-4px 0 0;color:var(--mute);font-size:16px;max-width:66ch}
 .lore b{color:var(--cream);font-weight:600}
 .prevbox{background:linear-gradient(180deg,#7cc4ff 0%,#cfe8ff 58%,#3d2716 58%,#1f2029);border:3px solid var(--line);display:grid;place-items:center;align-content:center;gap:10px;padding:14px 8px}
 #preview{width:156px;height:216px;image-rendering:pixelated}
 .prevname{font-size:18px;color:var(--gold2);text-shadow:2px 2px 0 #000;min-height:1.3em}
-#tabs{display:flex;gap:6px;margin-bottom:14px}
+#tabs{display:flex;gap:6px;margin-bottom:10px}
 .tab{flex:1;background:var(--ink2);border:3px solid var(--line);padding:8px 6px;font-size:16px;color:var(--mute)}
 .tab.sel{background:var(--panel2);border-color:var(--gold);color:var(--gold2)}
-#pickers{min-height:236px}
-.pick{margin-bottom:14px}
+#pickers{min-height:212px}
+.pick{margin-bottom:10px}
 .pick>span{display:block;color:var(--mute);font-size:15px;margin-bottom:6px}
 .pick>div{display:flex;flex-wrap:wrap;gap:7px}
-.sw{width:32px;height:32px;border:3px solid var(--ink);box-shadow:0 0 0 2px var(--line);padding:0}
+.sw{width:30px;height:30px;border:3px solid var(--ink);box-shadow:0 0 0 2px var(--line);padding:0}
 .sw.sel{box-shadow:0 0 0 3px var(--gold2),0 0 12px rgba(242,193,78,.5)}
 .stepper{display:flex;align-items:center;gap:0!important;max-width:290px}
 .stepper button{width:42px;height:40px;background:var(--ink2);border:3px solid var(--line);font-size:16px;color:var(--gold)}
@@ -62,16 +62,16 @@ body.promo #loader{display:none}
 .namerow input{flex:1;min-width:0;font:inherit;font-size:19px;background:var(--ink);color:var(--cream);border:3px solid var(--line);padding:9px 12px;-webkit-user-select:text;user-select:text}
 .namerow input::placeholder{color:var(--dim)}
 .namerow input:focus-visible{outline:none;border-color:var(--gold)}
-.actions{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.actions{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .big{background:var(--gold);color:#2b1d12;border:3px solid var(--ink);box-shadow:0 0 0 3px #a8781e,inset 0 -4px 0 #c9952e,5px 5px 0 3px rgba(0,0,0,.45);padding:12px 22px;font-weight:700;font-size:20px}
 .big:hover{background:var(--gold2)}
 .big:active{transform:translate(2px,2px)}
 .ghost{background:var(--ink2);border:3px solid var(--line);padding:10px 14px;font-size:15px;color:var(--mute)}
-#createNote{min-height:1.3em;color:var(--purple);font-size:15px;margin:10px 0 0}
+#createNote{color:var(--purple);font-size:15px;margin:8px 0 0}#createNote:empty{display:none}
 .howto{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .howto div{background:var(--ink2);border:3px solid var(--line);padding:10px 12px;font-size:15px;color:var(--mute)}
 .howto b{display:block;color:var(--gold2);font-size:17px;margin-bottom:3px}
-@media (max-width:680px){.card{grid-template-columns:1fr;padding:16px;gap:16px}.prevbox{grid-template-columns:auto 1fr;justify-items:start;padding:8px 14px}#preview{width:104px;height:144px}#pickers{min-height:0}.howto{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.card{grid-template-columns:1fr;padding:14px;gap:10px}.title span{display:none}.lore{font-size:14px}.prevbox{grid-template-columns:auto 1fr;justify-items:start;padding:4px 14px}#preview{width:78px;height:108px}#pickers{min-height:0}.howto{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
 body.ingame #hud{display:block}
@@ -178,6 +178,7 @@ body.touch #feed{bottom:176px}
 #tutDots i.on{background:var(--gold2)}
 .tutskip{position:absolute;right:12px;top:12px;background:none;border:0;color:var(--dim);font-size:15px;text-decoration:underline}
 .oregrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.oregrid.seven{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.oregrid.seven li{padding:6px 2px;font-size:12px}.oregrid.seven img{width:32px;height:32px}
 .oregrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .oregrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .oregrid li{background:var(--ink2);border:2px solid var(--line);padding:8px 4px;text-align:center;font-size:14px}
@@ -194,8 +195,8 @@ body.touch #feed{bottom:176px}
 .tp-rush{background:radial-gradient(circle at 50% 50%,#ffd54a 0 14%,#5a4a20 15%,#1f2029 40%)}
 .tp-rush:after{content:"GOLD RUSH!";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:26px;font-weight:700;text-shadow:3px 3px 0 #000}
 .tp-board{background:var(--ink2)}
-.tp-board:after{content:"1. you  2. them  3. ...  →  airdrop";position:absolute;inset:0;display:grid;place-items:center;color:var(--green);font-size:17px}
-@media (max-width:640px){.oregrid{grid-template-columns:repeat(3,minmax(0,1fr))}.tutcard h2{font-size:24px}.tutcard p{font-size:16px}.stat.rush{display:none}}
+.tp-board:after{content:"top 10 diggers  →  paid in SOL";position:absolute;inset:0;display:grid;place-items:center;color:var(--green);font-size:17px}
+@media (max-width:640px){.oregrid{grid-template-columns:repeat(3,minmax(0,1fr))}.oregrid.seven{grid-template-columns:repeat(4,minmax(0,1fr))}.tutcard h2{font-size:24px}.tutcard p{font-size:16px}.stat.rush{display:none}}
 @media (max-height:500px){.tutpic{height:56px}.oregrid img{width:28px;height:28px}.tutcard p{font-size:15px;margin-top:8px}.tutcard{padding:14px}.stat.rush{display:none}}
 .wnote{display:block;color:var(--dim);font-size:13px;margin-top:5px}
 .namerow input:disabled{color:var(--mute);background:var(--ink2)}
@@ -258,12 +259,6 @@ body.ingame .demo{display:block;animation:fadeAway 1s 12s forwards}
         <div class="namerow"><input id="walletIn" maxlength="44" placeholder="Paste your wallet address" autocomplete="off" spellcheck="false"></div><small class="wnote" id="walletNote"></small></div>
       <div class="actions"><button class="big" type="submit" id="enterBtn">Enter Trenchtown</button><button type="button" class="ghost" id="randBtn">Random look</button></div>
       <p id="createNote" aria-live="polite"></p>
-    </div>
-    <div class="howto">
-      <div><b>Dig</b>Mine down from the shaft. Gold starts around 25m.</div>
-      <div><b>Carry</b>Ore sits in your backpack until you bank it.</div>
-      <div><b>Bank</b>Only gold in the Vault counts for today's top 10.</div>
-      <div><b>Survive</b>Rugs and gas make you drop your bag. Anyone can grab it.</div>
     </div>
   </form>
 </div>

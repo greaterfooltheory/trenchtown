@@ -266,7 +266,7 @@ const NPC_NAMES = PROMO ? ["Cented", "Ansem", "Chairman", "Dior", "Alon", "Doc",
 let AC = null, muted = false; try { muted = localStorage.getItem("trenchtown_muted") === "1"; } catch {}
 function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { AC = null; } } if (AC && AC.state === "suspended") AC.resume(); return AC; }
 function tone(f, d, type = "square", v = .06, slide = 0, delay = 0) { const a = ac(); if (!a || muted) return; const t0 = a.currentTime + delay, o = a.createOscillator(), gn = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t0 + d); gn.gain.setValueAtTime(v, t0); gn.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(gn).connect(a.destination); o.start(t0); o.stop(t0 + d + .02); }
-function noise(d, v = .15, lp = 1200) { const a = ac(); if (!a || muted) return; const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dd.length, 2); const s = a.createBufferSource(), f = a.createBiquadFilter(), gn = a.createGain(); f.type = "lowpass"; f.frequency.value = lp; gn.gain.value = v; s.buffer = b; s.connect(f).connect(gn).connect(a.destination); s.start(); }
+function noise(d, v = .15, lp = 1200, delay = 0) { const a = ac(); if (!a || muted) return; const b = a.createBuffer(1, a.sampleRate * d, a.sampleRate), dd = b.getChannelData(0); for (let i = 0; i < dd.length; i++) dd[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dd.length, 2); const s = a.createBufferSource(), f = a.createBiquadFilter(), gn = a.createGain(); f.type = "lowpass"; f.frequency.value = lp; gn.gain.value = v; s.buffer = b; s.connect(f).connect(gn).connect(a.destination); s.start(a.currentTime + delay); }
 const SFX = {
   tick: t => { const f = t === DIRT || t === GRASS || t === BLOCK ? 220 : 420; noise(.05, .08, f * 3); },
   brk: t => { noise(.12, .14, t === DIRT || t === GRASS ? 700 : 1600); tone(t === DIRT ? 120 : 180, .08, "triangle", .06, .6); },
@@ -625,14 +625,10 @@ function renderGuide() {
   $("guideList").innerHTML = ORE_INFO.map(o => `<li><div class="ore"><img src="${oreIcon(o.tile)}" alt=""><div><b style="color:${o.col}">${ORE_NAME[o.k]}</b><br><small>${o.where}</small></div></div><b class="worth">${o.val}<small> gold</small></b></li>`).join("");
 }
 const TUT = [
-  { t: "Welcome to Trenchtown", b: "It's a mining town for the trenches. You dig up ore, carry it back to town, and the best diggers get paid in SOL.", img: "town" },
-  { t: "How to dig", b: () => isTouch ? "Walk right to the mine shaft and climb down the ladder. Then tap and hold on the side you want to dig. You dig the block right next to you." : "Walk right (D) to the mine shaft and hold S to climb down. Then hold your mouse on the side you want to dig. You dig the block right next to you. Right click places a ladder so you can climb back up.", img: "dig" },
-  { t: "Ore is worth gold", b: "Deeper ore is worth more. Ore sparkles in the dark. Press Scan to see what's around you.", img: "ores" },
-  { t: "Bank it to make it count", b: "Your ore sits in your backpack until you bank it at the Vault in town. Only banked gold goes on the leaderboard. Press Climb out (R) to get back to town fast.", img: "bank" },
-  { t: "Watch out for traps", b: "Rug traps hide in the stone, so look for faint red specks. Gas pockets knock you out. Either one makes you drop your bag, and anyone can pick it up. Bank often.", img: "danger" },
-  { t: "Big holders dig faster", b: "Everyone starts with a wooden pickaxe. Hold 1% of the supply for an iron pickaxe (15% faster), 2% for gold (30% faster) or 3% for diamond (50% faster). You can also sharpen your pickaxe in the shop with gold.", img: "picks" },
-  { t: "Gold Rush every 15 minutes", b: "A big glowing vein of gold appears somewhere underground. An arrow on screen points to it. Get there first.", img: "rush" },
-  { t: "How you get paid", b: () => `50% of creator fees go to the top 10 diggers on the leaderboard. On launch day the first payout is 5 minutes after launch. After that we pay every 10 minutes for 2 hours, then every 30 minutes. From tomorrow there's one big payout every day at 6pm GMT, so the pot is bigger. It's free to play. You need to hold $${CFG.MIN_HOLD_USD} of the coin to get paid.`, img: "board" },
+  { t: "Dig, bank, get paid", b: () => "Dig up ore, carry it back to town and bank it at the Vault. The top 10 diggers get paid in SOL. " + (isTouch ? "Walk right to the mine shaft and climb down. Tap and hold on the side you want to dig. You dig the block right next to you." : "Walk right (D) to the mine shaft and hold S to climb down. Hold your mouse on the side you want to dig. You dig the block right next to you. Right click places a ladder."), img: "dig" },
+  { t: "Ore and traps", b: "Deeper ore is worth more. Press Scan to see what's around you. Rugs (faint red specks) and gas make you drop your bag, and anyone can grab it. Only banked gold counts, so bank often. Climb out (R) takes you back to town fast.", img: "oresdanger" },
+  { t: "Gold Rush and pickaxes", b: "Every 15 minutes a big gold vein appears underground. An arrow points to it, so get there first. Hold 1% of the supply for an iron pick (15% faster), 2% for gold (30%) or 3% for diamond (50%). You can also sharpen your pick in the shop.", img: "picks" },
+  { t: "How you get paid", b: () => `50% of creator fees go to the top 10 diggers. Launch day: first payout 5 minutes after launch, then every 10 minutes for 2 hours, then every 30 minutes. From tomorrow: one big payout every day at 6pm GMT. Free to play. Hold $${CFG.MIN_HOLD_USD} of the coin to get paid.`, img: "board" },
 ];
 let tutStep = 0;
 function openTut(i = 0) { tutStep = i; paused = true; $("tut").classList.remove("hidden"); renderTut(); }
@@ -641,6 +637,7 @@ function renderTut() {
   let art = "";
   if (s.img === "ores") art = `<ul class="oregrid">${ORE_INFO.slice(0, 5).map(o => `<li><img src="${oreIcon(o.tile)}" alt=""><b style="color:${o.col}">${ORE_NAME[o.k]}</b><span>${o.val} gold</span></li>`).join("")}</ul>`;
   else if (s.img === "picks") art = `<ul class="oregrid four">${[0, 1, 2, 3].map(i => `<li><img src="${itemIcon("tool" + i)}" alt=""><b>${LOOK.tool[i].replace(" pick", "")}</b><span>${i ? "hold " + PERKS["tool:" + i].pct + "%" : "everyone"}</span></li>`).join("")}</ul>`;
+  else if (s.img === "oresdanger") art = `<ul class="oregrid seven">${ORE_INFO.slice(0, 5).map(o => `<li><img src="${oreIcon(o.tile)}" alt=""><b style="color:${o.col}">${ORE_NAME[o.k]}</b><span>${o.val}</span></li>`).join("")}<li><img src="${oreIcon(14)}" alt=""><b style="color:#ff5a6e">Rug</b><span>drop bag</span></li><li><img src="${oreIcon(15)}" alt=""><b style="color:#6ec850">Gas</b><span>drop bag</span></li></ul>`;
   else if (s.img === "danger") art = `<ul class="oregrid two"><li><img src="${oreIcon(14)}" alt=""><b style="color:#ff5a6e">Rug trap</b><span>Drops your bag</span></li><li><img src="${oreIcon(15)}" alt=""><b style="color:#6ec850">Gas pocket</b><span>Knocks you out</span></li></ul>`;
   else art = `<div class="tutpic tp-${s.img}"></div>`;
   $("tutBody").innerHTML = `<small>${tutStep + 1} of ${TUT.length}</small><h2>${s.t}</h2>${art}<p>${body}</p>`;
@@ -900,6 +897,8 @@ const GROUPS = [
   ["Gear", [["hat", "Hat", "step"], ["hatCol", "Hat colour", "sw"], ["tool", "Pickaxe", "step"]]],
 ];
 let creatorTab = 0;
+function fitCreator() { const f = $("createForm"); if (!f) return; f.style.zoom = 1; const avail = innerHeight - 36, hh = f.offsetHeight, ww = innerWidth - 24, fw = f.offsetWidth; const z = Math.min(1, avail / hh, ww / fw); f.style.zoom = z < 1 ? Math.max(.55, z) : ""; }
+addEventListener("resize", () => fitCreator());
 function buildCreator() {
   save.look = fixLook(save.look);
   $("tabs").innerHTML = GROUPS.map(([n], i) => `<button type="button" class="tab ${i === creatorTab ? "sel" : ""}" data-tab="${i}">${n}</button>`).join("");
@@ -918,6 +917,7 @@ function buildCreator() {
   if (document.activeElement !== $("nameIn")) $("nameIn").value = save.name || "";
   showWalletLock();
   $("prevName").textContent = save.name ? "@" + save.name : "";
+  fitCreator();
 }
 $("nameIn").addEventListener("input", () => { const v = $("nameIn").value.trim().replace(/^@+/, "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 15); $("prevName").textContent = v ? "@" + v : ""; });
 const RPCS = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"];
@@ -967,63 +967,72 @@ function startMusic() { if (musicOn) return; musicOn = true; }
 function setMute(m) { muted = m; try { localStorage.setItem("trenchtown_muted", m ? "1" : ""); } catch {} $("muteBtn").textContent = m ? "Sound off" : "Sound on"; }
 $("muteBtn").addEventListener("click", () => setMute(!muted)); setMute(muted);
 
-// ---------- loading screen: Cupsey digs through the screen ----------
+// ---------- loading screen: a wall of blocks, Cupsey breaks two, the whole wall comes down ----------
 function runLoader() {
   const el = $("loader"); if (!el) return;
-  const c = el.getContext("2d"), dpr = 1, w = innerWidth, h = innerHeight;
+  const c = el.getContext("2d"), w = innerWidth, h = innerHeight;
   el.width = w; el.height = h; c.imageSmoothingEnabled = false;
   const S = Math.max(2, Math.round(Math.min(w / 320, h / 200))), TS = 16 * S;
   const cols = Math.ceil(w / TS) + 1, rows = Math.ceil(h / TS) + 1;
   const ox = Math.floor((w - cols * TS) / 2), oy = Math.floor((h - rows * TS) / 2);
-  const mc = Math.floor(cols / 2), mr = Math.floor(rows / 2) + 1; // the tile Cupsey stands on
+  const mc = Math.floor(cols / 2), mr = Math.floor(rows / 2) + 1; // Cupsey stands on row mr, in column mc
   const rr = mulberry(4242), tiles = [];
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    let t = y < 2 ? DIRT : y < rows * .55 ? (rr() < .5 ? STONE : DIRT) : (rr() < .7 ? STONE : DEEP);
-    const o = rr(); if (o < .07) t = COAL; else if (o < .11) t = IRON; else if (o < .14) t = GOLD; else if (o < .155) t = SOL;
-    const d = Math.hypot((x - mc) * 1.15, (y - (mr - 1)) * 1.35) + rr() * 1.6;
-    tiles.push({ x, y, t, d, gone: 0, fall: 0, vy: 0 });
+    let t = y < 2 ? DIRT : y < rows * .5 ? (rr() < .45 ? STONE : DIRT) : (rr() < .7 ? STONE : DEEP);
+    const o = rr(); if (o < .06) t = COAL; else if (o < .1) t = IRON; else if (o < .13) t = GOLD; else if (o < .145) t = SOL;
+    const ledge = y === mr && Math.abs(x - mc) <= 1, pocket = x === mc && (y === mr - 1 || y === mr - 2);
+    tiles.push({ x, y, t: ledge ? STONE : t, ledge, gone: pocket ? 1 : 0, pocket, dmg: 0, fy: 0, vy: 0, vx: 0, rot: 0, delay: rr() * .45 + (rows - y) * .012 });
   }
-  // Cupsey's pocket: the two tiles he stands in are open from the start
-  tiles.forEach(b => { if (b.x === mc && (b.y === mr - 1 || b.y === mr - 2)) { b.gone = 1; b.d = -1; } });
-  const order = tiles.filter(b => !b.gone).sort((a, b) => a.d - b.d), floor = order.find(b => b.x === mc && b.y === mr);
-  order.splice(order.indexOf(floor), 1); order.push(floor);
+  const at = (x, y) => tiles[y * cols + x];
+  const A = at(mc + 1, mr - 1), B = at(mc - 1, mr - 1);
   const look = Object.assign({}, LOOK_DEFAULT), bits = [];
-  const DUR = 4.6; let t0 = performance.now(), done = false, skipAt = 0, broke = 0, face = 1, swingT = 0;
-  const lt = (str, x, y, col, sz) => { str = str.toUpperCase(); x = Math.round(x - (str.length * 6 * sz - sz) / 2);
-    const draw = (dx, dy, cc) => { c.fillStyle = cc; for (let i = 0; i < str.length; i++) { const gl = FONT[str[i]]; if (!gl) continue; for (let r = 0; r < 7; r++) for (let b = 0; b < 5; b++) if (gl[r] & (16 >> b)) c.fillRect(dx + i * 6 * sz + b * sz, dy + r * sz, sz, sz); } };
-    for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) draw(x + a * sz, y + b * sz, "rgba(6,6,12,.95)"); draw(x, y, col); };
-  const skip = () => { if (!skipAt) skipAt = performance.now(); };
-  el.addEventListener("pointerdown", skip); addEventListener("keydown", skip, { once: true });
+  let started = false, t0 = 0, fast = false, face = 1, swing = 0, last = 0, shake = 0, done = false;
+  const hit = (b, breakIt) => { swing = 12; face = b.x > mc ? 1 : -1; b.dmg++; const cx = ox + b.x * TS + TS / 2, cy = oy + b.y * TS + TS / 2;
+    for (let i = 0; i < (breakIt ? 14 : 5); i++) bits.push({ x: cx - face * TS / 3, y: cy, vx: (Math.random() - .5) * 3 * S, vy: -Math.random() * 3 * S, life: 26, c: b.t === DIRT ? "#7a4e2c" : "#8b8e98" });
+    if (breakIt) { b.gone = 1; b.vy = -2; b.vx = face * 2; SFX.brk(b.t); } else noise(.05, .12, 2400); };
+  // the script, in seconds after the tap
+  const steps = [[.15, () => hit(A)], [.45, () => hit(A)], [.75, () => hit(A, 1)], [1.0, () => hit(B)], [1.25, () => hit(B)], [1.5, () => hit(B, 1)],
+    [1.75, () => { shake = 30; noise(.9, .22, 260); tone(62, .9, "triangle", .09, .7); }],
+    [2.15, () => { tiles.forEach(b => { if (!b.ledge && !b.gone) b.fall = 1; }); [0, .12, .26, .4, .55].forEach(d => noise(.25, .14, 900 + Math.random() * 800, d)); }],
+    [2.75, () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, "square", .05, 0, i * .09)); swing = 0; face = 1; }]];
+  let si = 0;
+  const begin = () => { if (started) { fast = true; return; } started = true; t0 = performance.now(); ac(); };
+  el.addEventListener("pointerdown", begin); const kd = () => begin(); addEventListener("keydown", kd);
+  try { const a = ac(); if (a && a.state === "running") begin(); } catch {}
+  const lt = (str, x, y, col, sz, alpha = 1) => { str = str.toUpperCase(); x = Math.round(x - (str.length * 6 * sz - sz) / 2); y = Math.round(y); c.globalAlpha = alpha;
+    const draw = (dx, dy, cc) => { c.fillStyle = cc; for (let i = 0; i < str.length; i++) { const gl = FONT[str[i]]; if (!gl) continue; for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) if (gl[r] & (16 >> q)) c.fillRect(dx + i * 6 * sz + q * sz, dy + r * sz, sz, sz); } };
+    for (const [a2, b2] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) draw(x + a2 * sz, y + b2 * sz, "rgba(6,6,12,.95)"); draw(x, y, col); c.globalAlpha = 1; };
+  const crack = (X, Y, n) => { c.fillStyle = "rgba(10,10,16,.85)"; const P = [[7, 2], [7, 3], [8, 4], [8, 5], [7, 6], [6, 7], [9, 6], [10, 7], [11, 8], [5, 8], [4, 9], [8, 9], [8, 10], [9, 11], [3, 10], [12, 9]];
+    P.slice(0, n === 1 ? 7 : 16).forEach(([a2, b2]) => c.fillRect(X + a2 * S, Y + b2 * S, S, S)); };
   function frame(now) {
     if (done) return;
-    let k = (now - t0) / 1000 / DUR; if (skipAt) k = Math.max(k, .82 + (now - skipAt) / 1000 / .5 * .18);
-    // slow, chunky first hits, then it all caves in
-    const want = Math.min(order.length, Math.floor(order.length * Math.pow(Math.max(0, (k - .06) / .8), 2.4)) + (k > .06 ? Math.min(6, Math.floor((k - .06) * 22)) : 0));
-    while (broke < want) { const b = order[broke++]; b.gone = 1; b.vy = -1 - Math.random() * 2; b.vx = (Math.random() - .5) * 3; face = b.x >= mc ? 1 : -1; swingT = 10;
-      const cx = ox + b.x * TS + TS / 2, cy = oy + b.y * TS + TS / 2, col = { [COAL]: "#1d1d22", [IRON]: "#c9a58a", [GOLD]: "#f2c14e", [SOL]: "#14f195" }[b.t] || (b.t === DIRT ? "#7a4e2c" : "#6b6e78");
-      for (let i = 0; i < (broke < 30 ? 7 : 2); i++) bits.push({ x: cx, y: cy, vx: (Math.random() - .5) * 6 * S / 2, vy: -Math.random() * 4 * S / 2, life: 30, c: col }); }
+    const T = started ? (now - t0) / 1000 : 0, dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (fast && T < 3.2) t0 -= (3.2 - T) * 1000;
+    while (started && si < steps.length && T >= steps[si][0]) steps[si++][1]();
+    const fade = Math.max(0, Math.min(1, (T - 3.35) / .45));
     c.clearRect(0, 0, w, h);
-    const fade = Math.max(0, Math.min(1, (k - .93) / .07)), cave = 1 - Math.max(0, Math.min(1, (k - .72) / .2));
-    if (cave > 0) { c.globalAlpha = cave; c.fillStyle = "#0b0c14"; c.fillRect(0, 0, w, h); const gx = ox + mc * TS + TS / 2, gy = oy + (mr - 1) * TS; const gr = c.createRadialGradient(gx, gy, 0, gx, gy, TS * 4); gr.addColorStop(0, "rgba(255,190,90,.22)"); gr.addColorStop(1, "rgba(255,190,90,0)"); c.fillStyle = gr; c.fillRect(0, 0, w, h); }
+    const sx = shake > 0 ? (Math.random() - .5) * S * 2 : 0, sy = shake > 0 ? (Math.random() - .5) * S * 2 : 0; if (shake > 0) shake--;
     c.globalAlpha = 1 - fade;
+    c.fillStyle = "#0b0c14"; c.fillRect(0, 0, w, h);
+    const gx = ox + mc * TS + TS / 2, gy = oy + (mr - 1) * TS; const gr = c.createRadialGradient(gx, gy, 0, gx, gy, TS * 5); gr.addColorStop(0, "rgba(255,190,90,.25)"); gr.addColorStop(1, "rgba(255,190,90,0)"); c.fillStyle = gr; c.fillRect(0, 0, w, h);
     for (const b of tiles) {
-      if (b.gone) { if (b.d < 0 || b.fall > 26) continue; b.fall++; b.vy += .35; b.y2 = (b.y2 || 0) + b.vy * S; b.x2 = (b.x2 || 0) + b.vx * S;
-        c.globalAlpha = (1 - fade) * (1 - b.fall / 26); c.drawImage(TEX[b.t], ox + b.x * TS + b.x2, oy + b.y * TS + b.y2, TS, TS); c.globalAlpha = 1 - fade; continue; }
-      c.drawImage(TEX[b.t], ox + b.x * TS, oy + b.y * TS, TS, TS);
+      if (b.pocket) continue;
+      if (b.fall && T - 2.15 > b.delay) { b.vy += 60 * dt * S; b.fy += b.vy; b.rot += (b.x - mc) * .002; }
+      if (b.gone && !b.fall) { if (b.dmg < 9) { b.dmg += .3; b.vy += 60 * dt * S; b.fy += b.vy; b.vxo = (b.vxo || 0) + b.vx * S; c.globalAlpha = (1 - fade) * Math.max(0, 1 - (b.dmg - 3) / 6); c.drawImage(TEX[b.t], ox + b.x * TS + b.vxo + sx, oy + b.y * TS + b.fy + sy, TS * .6, TS * .6); c.globalAlpha = 1 - fade; } continue; }
+      const X = ox + b.x * TS + sx, Y = oy + b.y * TS + b.fy + sy; if (Y > h + TS) continue;
+      if (b.rot) { c.save(); c.translate(X + TS / 2, Y + TS / 2); c.rotate(b.rot); c.drawImage(TEX[b.t], -TS / 2, -TS / 2, TS, TS); c.restore(); } else c.drawImage(TEX[b.t], X, Y, TS, TS);
+      if (b.dmg) crack(X, Y, b.dmg);
     }
-    // dark edge on the hole so it reads as dug out
-    for (let i = bits.length - 1; i >= 0; i--) { const p = bits[i]; p.x += p.vx; p.y += p.vy; p.vy += .3 * S; if (--p.life <= 0) { bits.splice(i, 1); continue; } c.fillStyle = p.c; c.fillRect(p.x, p.y, S * 2, S * 2); }
-    // Cupsey
-    if (swingT > 0) swingT--;
-    c.globalAlpha = Math.min(1 - fade, Math.max(0, cave * 1.4 - .4));
-    const px = ox + mc * TS + 3 * S, py = oy + mr * TS - 24 * S;
-    c.save(); c.translate(px, py); c.scale(S, S); sprite(c, look, 0, 0, { face, swing: swingT > 0 ? (10 - swingT) * .6 : null }); c.restore();
-    lt("Cupsey", px + 5 * S, py - 11 * S, "#ffd75e", S);
-    lt("Trenchtown", w / 2, Math.max(10 * S, py - 2.7 * TS), "#f2c14e", Math.min(S * 3, Math.floor(w * .9 / 60)));
-    lt(k < .55 ? "Digging in..." : "Nearly through...", w / 2, oy + (mr + 2) * TS + 8 * S, "#fbefd6", S);
-    lt("Tap to skip", w / 2, h - 12 * S, "#c2c7da", Math.max(1, S - 2));
+    for (let i = bits.length - 1; i >= 0; i--) { const p2 = bits[i]; p2.x += p2.vx; p2.y += p2.vy; p2.vy += .35 * S; if (--p2.life <= 0) { bits.splice(i, 1); continue; } c.fillStyle = p2.c; c.fillRect(p2.x, p2.y, S * 2, S * 2); }
+    if (swing > 0) swing--;
+    const hop = T > 2.85 && T < 3.25 ? Math.sin((T - 2.85) / .4 * Math.PI) * 8 * S : 0;
+    const px = ox + mc * TS + 3 * S + sx, py = oy + mr * TS - 24 * S + sy - hop;
+    c.save(); c.translate(px, py); c.scale(S, S); sprite(c, look, 0, 0, { face, swing: swing > 0 ? (12 - swing) * .5 : null }); c.restore();
+    lt("Cupsey", px + 5 * S, py - 11 * S, "#ffd75e", S, 1 - fade);
+    if (!started) { const pulse = .8 + .2 * Math.sin(now / 260); c.fillStyle = "rgba(8,9,16,.82)"; const bw = Math.min(w - 20, 150 * S), by = oy + (mr + 1) * TS + 6 * S; c.fillRect(w / 2 - bw / 2, by - 6 * S, bw, 19 * S); lt(isTouch ? "Tap to dig in" : "Click or press any key", w / 2, by, "#f2c14e", S, pulse); }
+    if (T > 2.5) lt("Trenchtown", w / 2, Math.max(10 * S, py - 3 * TS), "#f2c14e", Math.min(S * 3, Math.floor(w * .9 / 60)), Math.min(1, (T - 2.5) / .3) * (1 - fade));
     c.globalAlpha = 1;
-    if (k >= 1) { done = true; el.remove(); return; }
+    if (T >= 3.8) { done = true; el.remove(); removeEventListener("keydown", kd); return; }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -1035,7 +1044,7 @@ if (PROMO) { document.body.classList.add("promo"); keysShown = false; save.name 
 const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (PROMO ? 0 : 8); i++) npcs.push(makeNpc(i, r0));
 if (!PROMO) { setInterval(() => refreshHoldings(false), 5 * 60 * 1000); if (save.token) refreshHoldings(false);
   loadChat(); setInterval(loadChat, 3000); loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
-buildCreator(); drawPreview();
+buildCreator(); drawPreview(); if (document.fonts) document.fonts.ready.then(fitCreator);
 if (!PROMO) runLoader();
 cam.x = 0; cam.y = (GROUND - 12) * T;
 requestAnimationFrame(loop);
