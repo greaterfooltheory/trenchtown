@@ -19,10 +19,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <style>
-:root{--ink:#0b0c14;--ink2:#12141f;--panel:#1a1d2b;--panel2:#222638;--line:#353b55;--gold:#f2c14e;--gold2:#ffd75e;--cream:#fff4dd;--mute:#c2c7da;--dim:#a6acc4;--green:#14f195;--purple:#9945ff;--red:#ff5a6e;--cyan:#9ff0ff}
+:root{--ink:#0b0c14;--ink2:#12141f;--panel:#1a1d2b;--panel2:#222638;--line:#353b55;--gold:#f2c14e;--gold2:#ffd75e;--cream:#fff4dd;--mute:#d6dae8;--dim:#a6acc4;--green:#14f195;--purple:#9945ff;--red:#ff5a6e;--cyan:#9ff0ff}
 *{box-sizing:border-box}
 h1,h2,.big,.tab,.stat b,#banner b,.prevname,.tutcard h2,.panel h2,.stepper b{font-family:"Pixelify Sans",ui-monospace,monospace}
-p,li,small,span,label,input{letter-spacing:.1px}
+p,li,small,span,label,input{letter-spacing:.15px}
+.panel p,.panel li,.panel small,.lore,.pick>span,.oregrid li,.ctrlkeys{font-weight:600}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--cream);font:16px/1.45 "Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas#game{position:fixed;inset:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:crosshair}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -172,7 +173,7 @@ body.touch #feed{bottom:176px}
 .tutcard{width:min(520px,100%);padding:22px 22px 18px;position:relative}
 .tutcard small{color:var(--dim);font-size:14px}
 .tutcard h2{margin:2px 0 12px;font-size:30px;color:var(--gold2);text-shadow:2px 2px 0 #000;line-height:1.05}
-.tutcard p{margin:12px 0 0;font-size:18px;color:var(--cream);line-height:1.45}
+.tutcard p{margin:14px 0 0;font-size:19px;font-weight:600;color:#fff;line-height:1.55}
 .tutnav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px}
 .tutnav .big{padding:10px 18px;font-size:18px}
 #tutDots{display:flex;gap:5px}

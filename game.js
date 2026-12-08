@@ -235,6 +235,7 @@ function newChar(name, look, isNpc) {
 let save = null;
 function defaultSave() { return { name: "", look: Object.assign({}, LOOK_DEFAULT), lifetime: 0, today: 0, day: dayKey(), pick: 1, pack: 1, lamp: 1, ladders: 30, torches: 12, blocks: 20, quests: null, best: 0, raffle: 0 }; }
 function dayKey() { return new Date().toLocaleDateString("en-GB", { timeZone: "Europe/London" }); }
+if (/[?&]reset\b/.test(location.search)) { try { localStorage.removeItem("trenchtown_save"); } catch {} history.replaceState(null, "", location.pathname); }
 try { save = JSON.parse(localStorage.getItem("trenchtown_save") || "null"); } catch {}
 if (!save) save = defaultSave();
 save = Object.assign(defaultSave(), save); save.look = fixLook(save.look);
@@ -260,7 +261,7 @@ if (save.day !== dayKey()) { save.day = dayKey(); save.today = 0; save.quests = 
 if (!save.quests) save.quests = newQuests();
 
 let me = null; const npcs = []; const bags = []; const parts = []; const floats = []; const gas = [];
-const NPC_NAMES = PROMO ? ["Cented", "Ansem", "Chairman", "Dior", "Alon", "Doc", "Cap", "Elon", "Trump", "Cented", "Ansem", "Dior"] : ["Shovelor", "DeepDave", "PickaxePam", "Jeetbuster", "GoldGoblin", "MoleMarty", "RugDodger", "TorchTina", "DigDug420", "SolSam", "IronIvy", "BagChaser"];
+const NPC_NAMES = PROMO ? ["Cented", "Ansem", "Chairman", "Dior", "Alon", "Doc", "Cap", "Elon", "Trump", "Cented", "Ansem", "Dior"] : ["Alon", "Ansem", "CZ"];
 
 // ---------- sound ----------
 let AC = null, muted = false; try { muted = localStorage.getItem("trenchtown_muted") === "1"; } catch {}
@@ -483,7 +484,7 @@ function startRush(fx, fy) {
 function makeNpc(i, r) {
   const look = randLook(r); if (r() < .5) look.hat = 0;
   const n = newChar(NPC_NAMES[i % NPC_NAMES.length], look, true);
-  if (PROMO && n.name === "Ansem") n.look.skin = 5;
+  const FIX = { Ansem: { skin: 5, hairCol: 0 }, Alon: { skin: 0, hairCol: 1 }, CZ: { skin: 1, hairCol: 0, hair: 1 } }; if (FIX[n.name]) Object.assign(n.look, FIX[n.name]);
   n.x = (8 + Math.floor(r() * 50)) * T; n.y = (GROUND - 2) * T; n.pick = 1 + r() * .8; n.brain = { state: "town", t: Math.floor(r() * 400), goal: null }; n.today = Math.floor(r() * 120);
   return n;
 }
@@ -743,7 +744,8 @@ function drawBag(b) { const x = Math.round(b.x - cam.x), y = Math.round(b.y - ca
   text(`${b.value}`, x, y - 18 + bob, "#f2c14e", 1, "center"); }
 let tagRects = [];
 const light = document.createElement("canvas"), lg = light.getContext("2d");
-function render() {
+function render() { const rx = cam.x, ry = cam.y; cam.x = Math.round(rx); cam.y = Math.round(ry); try { renderFrame(); } finally { cam.x = rx; cam.y = ry; } }
+function renderFrame() {
   const sx = shakeT > 0 ? (Math.random() - .5) * shakeT * .4 : 0, sy = shakeT > 0 ? (Math.random() - .5) * shakeT * .4 : 0; if (shakeT > 0) shakeT--;
   g.save(); g.translate(sx, sy);
   drawSky();
@@ -1044,7 +1046,7 @@ function runLoader() {
 // ---------- boot ----------
 buildTextures(); genWorld(); resize();
 if (PROMO) { document.body.classList.add("promo"); keysShown = false; save.name = "Cupsey"; save.seen = { coal: 1, iron: 1, gold: 1, sol: 1, relic: 1, rush: 1 }; save.tipOre = 1; save.tutDone = 1; }
-const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (PROMO ? 0 : 8); i++) npcs.push(makeNpc(i, r0));
+const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (PROMO ? 0 : 3); i++) npcs.push(makeNpc(i, r0));
 if (!PROMO) { setInterval(() => refreshHoldings(false), 5 * 60 * 1000); if (save.token) refreshHoldings(false);
   loadChat(); setInterval(loadChat, 3000); loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
 buildCreator(); drawPreview(); if (document.fonts) document.fonts.ready.then(fitCreator);
