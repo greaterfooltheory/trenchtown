@@ -63,7 +63,7 @@ a{color:var(--green)}
 <script type="module">
 const C = window.TOWN, $ = id => document.getElementById(id);
 const SB = C.SUPABASE_URL, H = { apikey: C.SUPABASE_KEY, Authorization: `Bearer ${C.SUPABASE_KEY}`, "Content-Type": "application/json" };
-const rpc = async (fn, body) => { const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: "POST", headers: H, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.message || "error"); return j; };
+const rpc = async (fn, body) => { const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, { method: "POST", headers: H, body: JSON.stringify(body) }); const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch {} if (!r.ok) throw new Error((j && j.message) || "error"); return j; };
 const SPLIT = [25, 18, 13, 10, 8, 7, 6, 5, 4, 4];
 const RPCS = ["https://solana-rpc.publicnode.com", "https://api.mainnet-beta.solana.com"];
 let web3 = null, rows = [], picks = [];
@@ -129,7 +129,8 @@ $("payBtn").onclick = async () => {
     status("Approve it in Phantom…");
     const { signature } = await provider.signAndSendTransaction(tx);
     status(`Sent. Recording… ${signature}`, "ok");
-    await rpc("town_payout_record", { p_secret: $("secret").value.trim(), p_round: $("round").value, p_sig: signature, p_total_sol: +total.toFixed(4) });
+    try { await rpc("town_payout_record", { p_secret: $("secret").value.trim(), p_round: $("round").value, p_sig: signature, p_total_sol: +total.toFixed(4) }); }
+    catch (e2) { status(`PAID (do not pay again). The payment went through but saving it failed: ${e2.message}. Signature: ${signature}`, "bad"); return; }
     status(`Paid and recorded. https://solscan.io/tx/${signature}`, "ok");
     const lines = picks.slice(0, 3).map((r, i) => `${["1st", "2nd", "3rd"][i]} @${r.handle}: ${(pot * SPLIT[i] / 100).toFixed(3)} SOL`).join("\n");
     $("tweet").value = `${$("round").value} paid out.\n\n${lines}\n\n${total.toFixed(3)} SOL sent to the top ${picks.length} trenchers.\nhttps://solscan.io/tx/${signature}\n\nNext round is already running. Get digging.\n${C.TICKER}`;
