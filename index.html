@@ -16,12 +16,14 @@
 <meta name="twitter:description" content="Free to play P2E mining game on Solana. Dig gold, dodge rugs, bank it at the Vault. 50% of fees go to the top 10 diggers every round.">
 <meta name="twitter:image" content="https://trenchtown.town/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <style>
-:root{--ink:#0b0c14;--ink2:#12141f;--panel:#1a1d2b;--panel2:#222638;--line:#353b55;--gold:#f2c14e;--gold2:#ffd75e;--cream:#fff4dd;--mute:#c2c7da;--dim:#8a90a8;--green:#14f195;--purple:#9945ff;--red:#ff5a6e;--cyan:#9ff0ff}
+:root{--ink:#0b0c14;--ink2:#12141f;--panel:#1a1d2b;--panel2:#222638;--line:#353b55;--gold:#f2c14e;--gold2:#ffd75e;--cream:#fff4dd;--mute:#c2c7da;--dim:#a6acc4;--green:#14f195;--purple:#9945ff;--red:#ff5a6e;--cyan:#9ff0ff}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--cream);font:16px/1.35 "Pixelify Sans",ui-monospace,monospace;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+h1,h2,.big,.tab,.stat b,#banner b,.prevname,.tutcard h2,.panel h2,.stepper b{font-family:"Pixelify Sans",ui-monospace,monospace}
+p,li,small,span,label,input{letter-spacing:.1px}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--cream);font:16px/1.45 "Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 canvas#game{position:fixed;inset:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;cursor:crosshair}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -178,6 +180,8 @@ body.touch #feed{bottom:176px}
 #tutDots i.on{background:var(--gold2)}
 .tutskip{position:absolute;right:12px;top:12px;background:none;border:0;color:var(--dim);font-size:15px;text-decoration:underline}
 .oregrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.oregrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.oregrid li span{color:var(--mute)}
+.ctrlkeys{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin:0;background:var(--ink2);border:2px solid var(--line);padding:12px 16px;font-size:16px}.ctrlkeys dt{color:var(--gold2);font-weight:700}.ctrlkeys dd{margin:0;color:var(--cream)}
 .oregrid.seven{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.oregrid.seven li{padding:6px 2px;font-size:12px}.oregrid.seven img{width:32px;height:32px}
 .oregrid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .oregrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
