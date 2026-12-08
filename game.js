@@ -483,6 +483,7 @@ function startRush(fx, fy) {
 function makeNpc(i, r) {
   const look = randLook(r); if (r() < .5) look.hat = 0;
   const n = newChar(NPC_NAMES[i % NPC_NAMES.length], look, true);
+  if (PROMO && n.name === "Ansem") n.look.skin = 5;
   n.x = (8 + Math.floor(r() * 50)) * T; n.y = (GROUND - 2) * T; n.pick = 1 + r() * .8; n.brain = { state: "town", t: Math.floor(r() * 400), goal: null }; n.today = Math.floor(r() * 120);
   return n;
 }

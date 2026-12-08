@@ -60,12 +60,12 @@ window.__townScene = {
   chatShot() {
     clearKeys(); addNpcs(5);
     const lines = ["GM DIGGERS", "WHERE IS THE GOLD", "RUSH SOON", "GOT RUGGED LOL", "LFG"];
-    Tn.npcs.forEach((n, i) => { n.x = (14 + i * 6) * T; n.y = (W.GROUND - 2) * T; n.brain = { state: "idle" }; n.face = i % 2 ? -1 : 1; n.emote = null; });
+    Tn.npcs.forEach((n, i) => { n.x = (14 + i * 6) * T; n.y = (W.GROUND - 2) * T; n.brain = { state: "town", t: 9999, wander: (12 + ((i * 11) % 30)) * T }; n.face = i % 2 ? -1 : 1; n.emote = null; });
     const m = Tn.me; m.x = 150 * T; m.y = (W.GROUND - 2) * T; m.face = 1;
     Tn.cam.x = 9 * T; Tn.cam.y = (W.GROUND - 11) * T; Tn.setCamLock(true); window.__chatT = 0; window.__chatLines = lines;
     caption([["CHAT WITH OTHER DIGGERS", "#f2c14e", 3]], { y: VH - 46 });
   },
-  chatTick() { const t = ++window.__chatT; const i = Math.floor(t / 16); if (t % 16 === 1 && i < Tn.npcs.length) Tn.npcs[i].emote = { s: window.__chatLines[i], life: 110 }; },
+  chatTick() { const t = ++window.__chatT; const i = Math.floor(t / 18); if (t % 18 === 1 && i < Tn.npcs.length) Tn.npcs[i].emote = { s: window.__chatLines[i], life: 52 }; },
   picks() {
     clearKeys(); addNpcs(0);
     const x0 = 230, y = 64;
@@ -94,7 +94,7 @@ window.__townScene = {
     window.__shaftT = 0;
     caption([["CLIMB DOWN THE MINE SHAFT", "#f2c14e", 3], ["AND START DIGGING", "#fbefd6", 2]], { y: 24 });
   },
-  shaftTick() { window.__shaftT++; if (window.__shaftT === 10) K.KeyD = true; if (window.__shaftT === 26) { K.KeyD = false; K.KeyS = true; } },
+  shaftTick() { window.__shaftT++; if (window.__shaftT === 10) K.KeyD = true; if (window.__shaftT === 26) { K.KeyD = false; K.KeyS = true; } if (window.__shaftT > 34 && Tn.me.onGround && !K.KeyF) { K.KeyS = true; K.KeyF = true; Tn.save.pick = 3; const m = Tn.me, cx = Math.floor((m.x + m.w / 2) / T), fy = Math.floor((m.y + m.h - 1) / T); [7, 8, 6, 8, 9].forEach((t, i) => W.setTile(cx, fy + 1 + i, t)); } },
   dig() {
     clearKeys(); addNpcs(0);
     const m = Tn.me, x = 150; m.x = x * T + 3; m.y = 54 * T - 24; m.carried = 0; m.carryCount = 0; Tn.save.pick = 3; Tn.save.lamp = 3;
@@ -123,13 +123,13 @@ window.__townScene = {
     const m = Tn.me, x = 200, y = 80; m.x = x * T + 3; m.y = y * T - 24; m.carried = 86; m.carryCount = 14; m.face = 1;
     for (let yy = y - 4; yy < y; yy++) for (let xx = x - 9; xx <= x + 4; xx++) W.setTile(xx, yy, 0);
     for (let xx = x - 9; xx <= x + 4; xx++) W.setTile(xx, y, 3);
-    W.setTile(x + 1, y - 1, 14); W.setTile(x + 1, y - 2, 3);
-    const thief = Tn.makeNpc(3, r); thief.name = "Jeetbuster"; thief.x = (x - 8) * T; thief.y = y * T - 24; thief.brain = { state: "dig", goal: null, t: 0 }; Tn.npcs.push(thief);
+    W.setTile(x + 1, y - 1, 14); W.setTile(x + 1, y - 2, 0); W.setTile(x + 1, y - 3, 0);
+    const thief = Tn.makeNpc(3, r); thief.name = "Cented"; thief.x = (x - 8) * T; thief.y = y * T - 24; thief.brain = { state: "idle" }; thief.face = 1; Tn.npcs.push(thief); window.__rug = { x, y, thief };
     Tn.cam.x = (x - 3) * T - VW / 2; Tn.cam.y = m.y - VH / 2 + 10; Tn.setCamLock(true);
-    K.KeyF = true; window.__rugT = 0;
+    window.__rugT = 0;
     caption([["WATCH OUT FOR RUGS", "#ff5a6e", 3], ["YOU DROP YOUR BAG. ANYONE CAN GRAB IT", "#fbefd6", 2]], { y: 22 });
   },
-  rugTick() { window.__rugT++; if (window.__rugT === 20) K.KeyF = false; },
+  rugTick() { const t = ++window.__rugT, R = window.__rug, m = Tn.me; K.KeyF = t > 12 && m.carried > 0 && !Tn.bags.length; const bg = Tn.bags[0], th = R.thief; if (bg && !bg.gone) { if (!R.seenT) R.seenT = t; if (t - R.seenT > 14) { const d = bg.x - (th.x + th.w / 2); if (Math.abs(d) > 2) { th.x += Math.sign(d) * Math.min(2.2, Math.abs(d)); th.face = Math.sign(d); th.walk = (th.walk || 0) + .35; } } if (t - R.seenT === 10) th.emote = { s: "MINE NOW", life: 80 }; } },
   rush() {
     clearKeys(); addNpcs(0); Tn.bags.length = 0;
     const cx = 260, cy = 70;
@@ -165,7 +165,7 @@ window.__townScene = {
   },
   payouts() {
     clearKeys(); addNpcs(0); const m = Tn.me; m.x = 34 * T; m.y = (W.GROUND - 2) * T; Tn.cam.x = 4 * T; Tn.cam.y = (W.GROUND - 12) * T; Tn.setCamLock(true);
-    staged([["LAUNCH DAY", "#f2c14e", 4], ["FIRST PAYOUT: 5 MINUTES AFTER LAUNCH", "#14f195", 2], ["THEN EVERY 10 MINUTES FOR 2 HOURS", "#fbefd6", 2], ["THEN EVERY 30 MINUTES", "#fbefd6", 2], ["FROM TOMORROW: ONE BIG PAYOUT", "#ffd75e", 2], ["EVERY DAY AT 6PM GMT", "#ffd75e", 2]], 26, 30, .86);
+    staged([["LAUNCH DAY", "#f2c14e", 4], ["FIRST PAYOUT: 5 MINUTES AFTER LAUNCH", "#14f195", 2], ["THEN EVERY 10 MINUTES FOR 2 HOURS", "#fbefd6", 2], ["FROM TOMORROW: ONE BIG PAYOUT", "#ffd75e", 2], ["EVERY DAY AT 6PM GMT", "#ffd75e", 2]], 26, 30, .86);
   },
   land() {
     overlay = null; clearKeys(); addNpcs(3);
