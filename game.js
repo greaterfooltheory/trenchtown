@@ -630,7 +630,7 @@ const TUT = [
   { t: "How it works", b: "Walk right to the mine and climb down. Dig for ore. It goes in your backpack. Then bring it back up and bank it at the Vault. Only banked gold counts. The more you bank, the higher you go on the top 10.", img: "loop" },
   { t: "Ore and traps", b: "Deeper ore is worth more. Press Scan to see what's around you. Rugs and gas make you drop your bag, and anyone can grab it. So bank often.", img: "oresdanger" },
   { t: "Gold Rush and pickaxes", b: "Every 15 minutes a big gold vein appears underground. An arrow points to it, so get there first. Big holders get better pickaxes that dig faster.", img: "picks" },
-  { t: "How you get paid", b: () => `The top 10 diggers share half of the coin's trading fees. It's paid in SOL straight to your wallet. Today: first payout 5 minutes after launch, then every 10 minutes for 2 hours. From tomorrow: one big payout every day at 6pm GMT. It's free to play. You just need to hold $${CFG.MIN_HOLD_USD} of the coin to get paid.`, img: "board" },
+  { t: "How you get paid", b: () => `The top 10 diggers share half of the coin's trading fees. It's paid in SOL straight to your wallet. Today: payouts start 5 minutes after launch. The first one is 10 minutes after that, then every 10 minutes for 2 hours. From tomorrow: one big payout every day at 6pm GMT. It's free to play. You just need to hold $${CFG.MIN_HOLD_USD} of the coin to get paid.`, img: "board" },
   { t: "Controls", b: "You can open this guide any time with the ? button.", img: "controls" },
 ];
 let tutStep = 0;

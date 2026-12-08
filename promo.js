@@ -165,7 +165,7 @@ window.__townScene = {
   },
   payouts() {
     clearKeys(); addNpcs(0); const m = Tn.me; m.x = 34 * T; m.y = (W.GROUND - 2) * T; Tn.cam.x = 4 * T; Tn.cam.y = (W.GROUND - 12) * T; Tn.setCamLock(true);
-    staged([["LAUNCH DAY", "#f2c14e", 4], ["FIRST PAYOUT: 5 MINUTES AFTER LAUNCH", "#14f195", 2], ["THEN EVERY 10 MINUTES FOR 2 HOURS", "#fbefd6", 2], ["FROM TOMORROW: ONE BIG PAYOUT", "#ffd75e", 2], ["EVERY DAY AT 6PM GMT", "#ffd75e", 2]], 26, 30, .86);
+    staged([["LAUNCH DAY", "#f2c14e", 4], ["PAYOUTS START 5 MINUTES AFTER LAUNCH", "#14f195", 2], ["THEN EVERY 10 MINUTES FOR 2 HOURS", "#fbefd6", 2], ["FROM TOMORROW: ONE BIG PAYOUT", "#ffd75e", 2], ["EVERY DAY AT 6PM GMT", "#ffd75e", 2]], 26, 30, .86);
   },
   land() {
     overlay = null; clearKeys(); addNpcs(3);
