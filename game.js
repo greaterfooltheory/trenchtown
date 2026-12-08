@@ -647,7 +647,7 @@ function renderTut() {
   $("tutBack").style.visibility = tutStep ? "visible" : "hidden"; $("tutNext").textContent = tutStep === TUT.length - 1 ? "Start digging" : "Next";
   $("tutDots").innerHTML = TUT.map((_, i) => `<i class="${i === tutStep ? "on" : ""}"></i>`).join("");
 }
-function closeTut() { $("tut").classList.add("hidden"); save.tutDone = 1; persist(); paused = false; if (!started) $("nameIn").focus(); }
+function closeTut() { const first = !save.tutDone; $("tut").classList.add("hidden"); save.tutDone = 1; persist(); paused = false; if (!started) $("nameIn").focus(); else if (first) announce("Off you go", "#f2c14e", 200, "Walk right to the mine shaft. Gold starts around 25m down"); }
 $("tutNext").addEventListener("click", () => { if (tutStep < TUT.length - 1) { tutStep++; renderTut(); } else closeTut(); });
 $("tutBack").addEventListener("click", () => { if (tutStep > 0) { tutStep--; renderTut(); } });
 $("tutSkip").addEventListener("click", closeTut);
@@ -960,11 +960,74 @@ function enter() {
   ac(); startMusic(); $("creator").classList.add("hidden"); document.body.classList.add("ingame");
   if (me) { me.look = save.look; me.name = save.name; } else { me = newChar(save.name, save.look, false); me.name = save.name; } started = true; updateHud();
   if (!save.questsSeen) { const tip = $("questTip"); tip.classList.remove("hidden"); const place = () => { const b = document.querySelector("[data-panel=quests]").getBoundingClientRect(); tip.style.right = "auto"; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, b.left + b.width / 2 - 18)) + "px"; tip.style.top = (b.bottom + 10) + "px"; }; place(); addEventListener("resize", place); }
-  setTimeout(() => announce("Welcome back", "#f2c14e", 200, "Walk right to the mine shaft. Gold starts around 25m down"), 400);
+  if (!save.tutDone) setTimeout(() => openTut(0), 250);
+  else setTimeout(() => announce("Welcome back", "#f2c14e", 200, "Walk right to the mine shaft. Gold starts around 25m down"), 400);
 }
 function startMusic() { if (musicOn) return; musicOn = true; }
 function setMute(m) { muted = m; try { localStorage.setItem("trenchtown_muted", m ? "1" : ""); } catch {} $("muteBtn").textContent = m ? "Sound off" : "Sound on"; }
 $("muteBtn").addEventListener("click", () => setMute(!muted)); setMute(muted);
+
+// ---------- loading screen: Cupsey digs through the screen ----------
+function runLoader() {
+  const el = $("loader"); if (!el) return;
+  const c = el.getContext("2d"), dpr = 1, w = innerWidth, h = innerHeight;
+  el.width = w; el.height = h; c.imageSmoothingEnabled = false;
+  const S = Math.max(2, Math.round(Math.min(w / 320, h / 200))), TS = 16 * S;
+  const cols = Math.ceil(w / TS) + 1, rows = Math.ceil(h / TS) + 1;
+  const ox = Math.floor((w - cols * TS) / 2), oy = Math.floor((h - rows * TS) / 2);
+  const mc = Math.floor(cols / 2), mr = Math.floor(rows / 2) + 1; // the tile Cupsey stands on
+  const rr = mulberry(4242), tiles = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    let t = y < 2 ? DIRT : y < rows * .55 ? (rr() < .5 ? STONE : DIRT) : (rr() < .7 ? STONE : DEEP);
+    const o = rr(); if (o < .07) t = COAL; else if (o < .11) t = IRON; else if (o < .14) t = GOLD; else if (o < .155) t = SOL;
+    const d = Math.hypot((x - mc) * 1.15, (y - (mr - 1)) * 1.35) + rr() * 1.6;
+    tiles.push({ x, y, t, d, gone: 0, fall: 0, vy: 0 });
+  }
+  // Cupsey's pocket: the two tiles he stands in are open from the start
+  tiles.forEach(b => { if (b.x === mc && (b.y === mr - 1 || b.y === mr - 2)) { b.gone = 1; b.d = -1; } });
+  const order = tiles.filter(b => !b.gone).sort((a, b) => a.d - b.d), floor = order.find(b => b.x === mc && b.y === mr);
+  order.splice(order.indexOf(floor), 1); order.push(floor);
+  const look = Object.assign({}, LOOK_DEFAULT), bits = [];
+  const DUR = 4.6; let t0 = performance.now(), done = false, skipAt = 0, broke = 0, face = 1, swingT = 0;
+  const lt = (str, x, y, col, sz) => { str = str.toUpperCase(); x = Math.round(x - (str.length * 6 * sz - sz) / 2);
+    const draw = (dx, dy, cc) => { c.fillStyle = cc; for (let i = 0; i < str.length; i++) { const gl = FONT[str[i]]; if (!gl) continue; for (let r = 0; r < 7; r++) for (let b = 0; b < 5; b++) if (gl[r] & (16 >> b)) c.fillRect(dx + i * 6 * sz + b * sz, dy + r * sz, sz, sz); } };
+    for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) draw(x + a * sz, y + b * sz, "rgba(6,6,12,.95)"); draw(x, y, col); };
+  const skip = () => { if (!skipAt) skipAt = performance.now(); };
+  el.addEventListener("pointerdown", skip); addEventListener("keydown", skip, { once: true });
+  function frame(now) {
+    if (done) return;
+    let k = (now - t0) / 1000 / DUR; if (skipAt) k = Math.max(k, .82 + (now - skipAt) / 1000 / .5 * .18);
+    // slow, chunky first hits, then it all caves in
+    const want = Math.min(order.length, Math.floor(order.length * Math.pow(Math.max(0, (k - .06) / .8), 2.4)) + (k > .06 ? Math.min(6, Math.floor((k - .06) * 22)) : 0));
+    while (broke < want) { const b = order[broke++]; b.gone = 1; b.vy = -1 - Math.random() * 2; b.vx = (Math.random() - .5) * 3; face = b.x >= mc ? 1 : -1; swingT = 10;
+      const cx = ox + b.x * TS + TS / 2, cy = oy + b.y * TS + TS / 2, col = { [COAL]: "#1d1d22", [IRON]: "#c9a58a", [GOLD]: "#f2c14e", [SOL]: "#14f195" }[b.t] || (b.t === DIRT ? "#7a4e2c" : "#6b6e78");
+      for (let i = 0; i < (broke < 30 ? 7 : 2); i++) bits.push({ x: cx, y: cy, vx: (Math.random() - .5) * 6 * S / 2, vy: -Math.random() * 4 * S / 2, life: 30, c: col }); }
+    c.clearRect(0, 0, w, h);
+    const fade = Math.max(0, Math.min(1, (k - .93) / .07)), cave = 1 - Math.max(0, Math.min(1, (k - .72) / .2));
+    if (cave > 0) { c.globalAlpha = cave; c.fillStyle = "#0b0c14"; c.fillRect(0, 0, w, h); const gx = ox + mc * TS + TS / 2, gy = oy + (mr - 1) * TS; const gr = c.createRadialGradient(gx, gy, 0, gx, gy, TS * 4); gr.addColorStop(0, "rgba(255,190,90,.22)"); gr.addColorStop(1, "rgba(255,190,90,0)"); c.fillStyle = gr; c.fillRect(0, 0, w, h); }
+    c.globalAlpha = 1 - fade;
+    for (const b of tiles) {
+      if (b.gone) { if (b.d < 0 || b.fall > 26) continue; b.fall++; b.vy += .35; b.y2 = (b.y2 || 0) + b.vy * S; b.x2 = (b.x2 || 0) + b.vx * S;
+        c.globalAlpha = (1 - fade) * (1 - b.fall / 26); c.drawImage(TEX[b.t], ox + b.x * TS + b.x2, oy + b.y * TS + b.y2, TS, TS); c.globalAlpha = 1 - fade; continue; }
+      c.drawImage(TEX[b.t], ox + b.x * TS, oy + b.y * TS, TS, TS);
+    }
+    // dark edge on the hole so it reads as dug out
+    for (let i = bits.length - 1; i >= 0; i--) { const p = bits[i]; p.x += p.vx; p.y += p.vy; p.vy += .3 * S; if (--p.life <= 0) { bits.splice(i, 1); continue; } c.fillStyle = p.c; c.fillRect(p.x, p.y, S * 2, S * 2); }
+    // Cupsey
+    if (swingT > 0) swingT--;
+    c.globalAlpha = Math.min(1 - fade, Math.max(0, cave * 1.4 - .4));
+    const px = ox + mc * TS + 3 * S, py = oy + mr * TS - 24 * S;
+    c.save(); c.translate(px, py); c.scale(S, S); sprite(c, look, 0, 0, { face, swing: swingT > 0 ? (10 - swingT) * .6 : null }); c.restore();
+    lt("Cupsey", px + 5 * S, py - 11 * S, "#ffd75e", S);
+    lt("Trenchtown", w / 2, Math.max(10 * S, py - 2.7 * TS), "#f2c14e", Math.min(S * 3, Math.floor(w * .9 / 60)));
+    lt(k < .55 ? "Digging in..." : "Nearly through...", w / 2, oy + (mr + 2) * TS + 8 * S, "#fbefd6", S);
+    lt("Tap to skip", w / 2, h - 12 * S, "#c2c7da", Math.max(1, S - 2));
+    c.globalAlpha = 1;
+    if (k >= 1) { done = true; el.remove(); return; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
 
 // ---------- boot ----------
 buildTextures(); genWorld(); resize();
@@ -973,7 +1036,7 @@ const r0 = mulberry(CFG.SEED + 77); for (let i = 0; i < (PROMO ? 0 : 8); i++) np
 if (!PROMO) { setInterval(() => refreshHoldings(false), 5 * 60 * 1000); if (save.token) refreshHoldings(false);
   loadChat(); setInterval(loadChat, 3000); loadRound(); loadBoard(); loadPayouts(); setInterval(() => { loadRound(); loadBoard(); }, 15000); setInterval(loadPayouts, 60000); setInterval(() => { const l = roundLeft(); if (l === 0) setTimeout(() => { loadRound(); loadBoard(); }, 2500); }, 1000); }
 buildCreator(); drawPreview();
-if (!PROMO && !save.tutDone) openTut(0);
+if (!PROMO) runLoader();
 cam.x = 0; cam.y = (GROUND - 12) * T;
 requestAnimationFrame(loop);
 
