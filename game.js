@@ -404,7 +404,7 @@ function rugged(c, tx, ty) {
 function questProg(id, n, setTo) {
   for (const q of save.quests) { if (q.done || q.id !== id) continue; q.prog = setTo != null ? Math.max(q.prog, setTo) : q.prog + n;
     if (q.prog >= q.goal) { q.done = true; q.prog = q.goal; save.lifetime += q.bonus; sendBank(q.bonus, 1, 0); SFX.bank(); announce("Quest complete", "#14f195", 140, `${q.text}: +${q.bonus} gold`);
-      if (save.quests.every(z => z.done)) { save.raffle = (save.raffle || 0) + 1; setTimeout(() => announce("Raffle ticket earned", "#9945ff", 160, "Every holder who finishes all 3 quests is in today's draw"), 2500); } } }
+      if (save.quests.every(z => z.done)) setTimeout(() => announce("All quests done", "#14f195", 160, "New quests tomorrow"), 2500); } }
   persist(); updateHud();
 }
 let banking = false;
@@ -621,7 +621,7 @@ function renderShop() {
 }
 function renderQuests() {
   $("questList").innerHTML = save.quests.map(q => `<li class="${q.done ? "done" : ""}"><div><b>${q.text}</b><br><small>${q.done ? "Done" : `${q.prog} / ${q.goal}`} · +${q.bonus} gold</small><div class="qbar"><i style="width:${Math.round(q.prog / q.goal * 100)}%"></i></div></div><span class="tick">${q.done ? "✓" : ""}</span></li>`).join("");
-  $("raffleNote").textContent = save.quests.every(q => q.done) ? "You're in today's raffle." : "Finish all 3 for a ticket in today's raffle.";
+  $("raffleNote").textContent = save.quests.every(q => q.done) ? "All done for today. New quests tomorrow." : "Each quest gives you bonus gold. New quests every day.";
 }
 function renderGuide() {
   $("guideList").innerHTML = ORE_INFO.map(o => `<li><div class="ore"><img src="${oreIcon(o.tile)}" alt=""><div><b style="color:${o.col}">${ORE_NAME[o.k]}</b><br><small>${o.where}</small></div></div><b class="worth">${o.val}<small> gold</small></b></li>`).join("");
